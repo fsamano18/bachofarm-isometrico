@@ -1,0 +1,142 @@
+"use strict";
+const farmKey = "valle-dorado-v1",
+  ranchKey = "valle-dorado-rancho-v1";
+const crops = ["Trigo", "Maíz", "Fruta"];
+const tools = ["Pala", "Hoz", ...crops.map((n) => "Semilla de " + n.toLowerCase())];
+const goals = () => (ranching ? [2, 2, 2] : [4, 4, 2]);
+let ranching = false,
+  key = farmKey,
+  names = crops,
+  buy = [10, 12, 18],
+  sell = [25, 30, 45],
+  retail = [32, 38, 56];
+function initialState(ranch) {
+  let state = {
+    day: 1,
+    time: 480,
+    money: 120,
+    e: 100,
+    w: 12,
+    seeds: ranch ? [] : [4, 3, 2],
+    stock: [0, 0, 0],
+    soil: {},
+    tasks: [0, 0, 0],
+    ate: false,
+    rest: false,
+    x: 8,
+    y: 10,
+    inside: false,
+    market: false,
+    mute: false,
+  };
+  if (ranch) state.herd = newHerd();
+  else
+    for (let x of [4, 5, 6, 7, 9, 10, 11])
+      for (let y = 10; y <= 13; y++) {
+        let i = x < 8 ? (y - 10) % 3 : x - 9;
+        state.soil[[x, y]] = {
+          i: x === 7 && y > 11 ? -1 : i,
+          s: x === 11 || x === 4 || (x === 5 && y !== 11) || (x === 10 && y === 12) ? 3 : (x + y) % 3,
+          wet: false,
+        };
+      }
+  return state;
+}
+function readSave(slot) {
+  try {
+    const data = JSON.parse(localStorage.getItem(slot));
+    if (!data?.soil || !data.stock || !data.seeds || (slot === ranchKey && !data.herd)) return null;
+    if (data.seeds.length === 5) {
+      const group = ([a, b, c, d, e]) => [a, b, c + d + e];
+      data.seeds = group(data.seeds);
+      data.stock = group(data.stock);
+      for (let a of Object.values(data.soil)) if (a.i > 2) a.i = 2;
+    }
+    data.market = !!data.market && !data.inside;
+    return data;
+  } catch {
+    return null;
+  }
+}
+const slots = [readSave(farmKey), readSave(ranchKey)];
+let S = initialState(false),
+  storageWarning = false;
+function save() {
+  if (!started) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(S));
+  } catch {
+    if (!storageWarning) {
+      notify("Guardado local no disponible");
+      storageWarning = true;
+    }
+  }
+}
+function chooseRole(ranch) {
+  if (started) return;
+  const muted = S.mute;
+  ranching = ranch;
+  key = ranch ? ranchKey : farmKey;
+  S = slots[+ranch] || initialState(ranch);
+  if (soundChanged) S.mute = muted;
+  if (ranch) {
+    names = productNames;
+    buy = [8, 12];
+    sell = [14, 32, 6];
+    retail = [19, 40, 9];
+    stalls.buy = "Alimento";
+    $("shops").querySelector('[data-stall="buy"]').textContent = "Alimento";
+  }
+  started = true;
+  px = S.x;
+  py = S.y;
+  hover = null;
+  hits = [];
+  cropHits.length = 0;
+  resize();
+  reset();
+  speaker();
+  $("welcome").hidden = $("logo").hidden = true;
+  $("hud").hidden = false;
+  update();
+  sound("morning");
+  notify(
+    S.market
+      ? "Elige un puesto para comprar o vender"
+      : S.inside
+        ? "Bienvenido a casa"
+        : ranch
+          ? "Toca los corrales para dar comida y agua"
+          : "Toca un cultivo con destellos para cosechar",
+    3,
+  );
+  save();
+}
+let soundChanged = false;
+function setupRoles() {
+  for (let i = 0; i < 2; i++) {
+    const b = $(i ? "rancher" : "start");
+    let prev = g;
+    g = ctx(b.querySelector("canvas"));
+    if (i) {
+      stamp(cowSprite(false, 0, false, 0), 23, 34);
+      chicken(7, 38, -1);
+    } else {
+      produce(0, 15, 23);
+      produce(1, 30, 20);
+      produce(2, 39, 28);
+    }
+    g = prev;
+    b.querySelector("small").textContent = slots[i] ? "Continuar · Día " + slots[i].day : "Nueva partida";
+    b.onclick = () => chooseRole(!!i);
+    function preview() {
+      if (started || i === +ranching) return;
+      const mute = S.mute;
+      ranching = !!i;
+      S = initialState(ranching);
+      S.mute = mute;
+    }
+    b.onfocus = preview;
+    b.onpointerenter = preview;
+  }
+}

@@ -1,0 +1,171 @@
+"use strict";
+// Conversión inversa desde píxeles CSS a coordenadas isométricas.
+function point(x, y) {
+  let u = ((x / innerWidth) * W - cx) / zoom,
+    v = ((y / innerHeight) * H - cy) / zoom + (S.inside ? 90 : 170);
+  return [u, v];
+}
+function cell(u, v) {
+  return [R(v / 20 + u / 40), R(v / 20 - u / 40)];
+}
+function click(x, y) {
+  let [u, v] = point(x, y),
+    [i, j] = cell(u, v);
+  // Las espigas y las mazorcas pueden sobrepasar su loseta.
+  if (onFarm() && !(tool >= 2 && S.soil[[i, j]]?.i === -1)) {
+    for (let l = cropHits.length - 1; l >= 0; l--) {
+      let h = cropHits[l],
+        c = h.artwork,
+        dx = R(u - h.u) + c.ox,
+        dy = R(v - h.v) + c.oy;
+      if (
+        dx >= 0 &&
+        dx < c.width &&
+        dy >= 0 &&
+        dy < c.height &&
+        c.getContext("2d").getImageData(dx, dy, 1, 1).data[3] > 130
+      ) {
+        walk(h.x, h.y);
+        return;
+      }
+    }
+  }
+  if (onFarm() && S.soil[[i, j]]) {
+    walk(i, j);
+    return;
+  }
+  if (!S.inside)
+    for (let h of hits) {
+      if (
+        h.mark &&
+        (stalls[h.o.k]
+          ? abs(u - h.x) < 33 && abs(v - h.y - h.mark) < 12
+          : hypot(u - h.x, v - h.y - h.mark) < 14)
+      ) {
+        walk(h.o.x, h.o.y, h.o);
+        return;
+      }
+    }
+  for (let l = hits.length - 1; l >= 0; l--) {
+    let { o, x, y, c, mark } = hits[l],
+      a = R(u - x),
+      b = R(v - y);
+    if (
+      c &&
+      a >= -c.ox &&
+      a < c.width - c.ox &&
+      b >= -c.oy &&
+      b < c.height - c.oy &&
+      c.getContext("2d").getImageData(a + c.ox, b + c.oy, 1, 1).data[3] > 130
+    ) {
+      walk(o.x, o.y, o);
+      return;
+    }
+  }
+  walk(i, j);
+}
+function bounds() {
+  let w = (S.inside ? 175 : 340) * zoom,
+    h = (S.inside ? 130 : 200) * zoom;
+  panX = limit(panX, -w, w);
+  panY = limit(panY, -h, h);
+}
+function magnify(n, x = innerWidth / 2, y = innerHeight * 0.48) {
+  if (!started || sequence || mode) return;
+  let old = zoom;
+  zoom = limit(zoom * n, 0.6, 4);
+  panX += ((x / innerWidth) * W - W / 2 - panX) * (1 - zoom / old);
+  panY += ((y / innerHeight) * H - H * 0.48 - panY) * (1 - zoom / old);
+  bounds();
+}
+$("plus").onclick = () => magnify(1.2);
+$("minus").onclick = () => magnify(1 / 1.2);
+$("center").onclick = reset;
+C.onwheel = (e) => {
+  e.preventDefault();
+  magnify(e.deltaY > 0 ? 0.9 : 1.11, e.clientX, e.clientY);
+};
+const pointers = new Map();
+let dragged = false,
+  cool = 0;
+function distance() {
+  let [a, b] = pointers.values();
+  return hypot(a.x - b.x, a.y - b.y);
+}
+C.onpointerdown = (e) => {
+  if (!started || sequence) return;
+  C.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  dragged = pointers.size > 1;
+};
+C.onpointermove = (e) => {
+  let x = e.clientX,
+    y = e.clientY,
+    p = pointers.get(e.pointerId);
+  if (!p) {
+    hover = cell(...point(x, y));
+    if (!valid(...hover)) hover = null;
+    return;
+  }
+  if (pointers.size > 1) {
+    let d = distance();
+    p.x = x;
+    p.y = y;
+    let [a, b] = pointers.values();
+    if (d) magnify(distance() / d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    dragged = true;
+    cool = t + 0.35;
+  } else if (dragged || hypot(x - p.x, y - p.y) > 5) {
+    dragged = true;
+    panX += ((x - p.x) * W) / innerWidth;
+    panY += ((y - p.y) * H) / innerHeight;
+    p.x = x;
+    p.y = y;
+    bounds();
+    hover = null;
+  }
+};
+C.onpointerup = (e) => {
+  if (!pointers.delete(e.pointerId)) return;
+  if (!dragged && t > cool) click(e.clientX, e.clientY);
+  if (pointers.size || (dragged && t < cool)) cool = t + 0.35;
+};
+C.onpointercancel = (e) => {
+  pointers.delete(e.pointerId);
+  dragged = true;
+};
+C.onpointerleave = () => (hover = null);
+window.onblur = () => {
+  keys = {};
+  pointers.clear();
+};
+window.onkeyup = (e) => delete keys[e.key.toLowerCase()];
+window.onkeydown = (e) => {
+  let k = e.key.toLowerCase();
+  if (!started || sequence) return;
+  if (k === "escape") {
+    if (mode) modal("");
+    else if (S.inside) startSequence("iris");
+    else if (S.market) travel();
+    return;
+  }
+  if (mode) return;
+  if (["a", "s", "d", "w", "arrowup", "arrowdown", "arrowright", "arrowleft"].includes(k)) {
+    e.preventDefault();
+    keys[k] = true;
+  }
+  if (k === " ") {
+    e.preventDefault();
+    if (!e.repeat) {
+      let x = S.x + fx,
+        y = S.y + fy,
+        targets = [[x, y], [S.x + fx, S.y], [S.x, S.y + fy], ...[...dirs].map(([a, b]) => [S.x + a, S.y + b])];
+      let best = targets.find(([i, j]) => area()[[i, j]] || (onFarm() && S.soil[[i, j]]));
+      if (best && (S.market || tool !== 0)) walk(...best);
+      else walk(x, y);
+    }
+  }
+  if (ranching) {
+    if (/^[1-3]$/.test(k)) goPen(+k - 1);
+  } else if (!S.market && /^[1-5]$/.test(k)) select(+k - 1);
+};
