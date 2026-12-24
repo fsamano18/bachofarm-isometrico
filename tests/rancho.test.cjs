@@ -433,19 +433,24 @@ test("La camioneta espera la elección antes de arrancar y no viaja sin un desti
 test("El inventario inicial se configura por rol y respeta las partidas guardadas", () => {
   const { run, state } = simulation();
   run("save()");
-  const paths = ["seeds", "herd.feed", "mill.inputs", "bakery.inputs"];
-  paths.forEach((path, i) => {
-    run(`{
-      const values = startingInventory(${i}, true);
-      values[0] = 200 + ${i};
-      values[1] = 99;
-      values[values.length - 1] = 42;
-      localStorage.setItem(inventoryKey(${i}), JSON.stringify(values));
-      S = newGame(${i});
-    }`);
-    assert.equal(state().money, 200+i);
-    assert.equal(run("S." + path + (i === 1 ? "" : "[0]")), 99);
-    assert.deepEqual(state().stock[2], 42);
+  const fields = [
+    "[...S.seeds, S.fertilizer, S.bread]",
+    "[S.herd.feed, S.bread]",
+    "S.mill.inputs",
+    "S.bakery.inputs",
+  ];
+  const inventories = [
+    [200, 0, 2, 3, 4, 5, 6, 7, 8],
+    [201, 9, 0, 11, 12, 13],
+    [202, 14, 15, 16, 0, 18, 19, 20],
+    [203, 21, 22, 23, 24, 25, 26, 0],
+  ];
+  inventories.forEach((values, i) => {
+    run(`localStorage.setItem(inventoryKey(${i}), JSON.stringify(${JSON.stringify(values)}))`);
+  });
+  fields.forEach((inputs, i) => {
+    run(`S = newGame(${i})`);
+    assert.deepEqual([state().money, ...Array.from(run(inputs)), ...state().stock], inventories[i]);
   });
   assert.equal(run("readSave(ranchKey).money"), 120);
   assert.equal(run("readSave(ranchKey).herd.feed"), 6);

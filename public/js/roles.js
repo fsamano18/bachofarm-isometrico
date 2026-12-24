@@ -129,6 +129,7 @@ function relocatePlots(soil) {
 }
 const settingsKey = "valle-dorado-inventario-v1";
 const inventoryKey = i => settingsKey + "-" + i + (i === 1 ? "-v2" : "");
+const validQuantity = n => Number.isSafeInteger(n) && n >= 0 && n <= 999999;
 function startingInventory(i, defaults = false, state = initialState(i === 1, i === 2, i === 3)) {
   const items = state.herd ? [state.herd.feed, state.bread] : state.mill?.inputs ?? state.bakery?.inputs ?? [...state.seeds,state.fertilizer,state.bread];
   const values = [state.money, ...items, ...state.stock];
@@ -142,7 +143,7 @@ function startingInventory(i, defaults = false, state = initialState(i === 1, i 
     }
     if(i===0 && Array.isArray(saved) && saved.length===7) saved.splice(4,0,state.fertilizer,state.bread);
     if (Array.isArray(saved) && saved.length === values.length &&
-        saved.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 999999)) return saved;
+        saved.every(validQuantity)) return saved;
   } catch {}
   return values;
 }

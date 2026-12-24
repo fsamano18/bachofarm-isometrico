@@ -66,14 +66,14 @@
       <form id="settings">
         <button type="button" id="closeAdmin" aria-label="Cerrar">×</button>
         <h2 id="adminTitle">Administrador</h2>
-        <p>Configuración local para partidas nuevas en este navegador. Las partidas guardadas no cambian.</p>
+        <p>Edita uno o varios roles y guarda todos los cambios juntos. Solo se aplican a partidas nuevas en este navegador.</p>
         <label>Rol <select id="adminRole">
           <option>Agricultor</option><option>Ganadero</option><option>Molinero</option><option>Panadero</option>
         </select></label>
         <div id="quantities"></div>
         <div class="settingsButtons">
-          <button type="button" id="defaults">Restablecer</button>
-          <button type="submit">Guardar</button>
+          <button type="button" id="defaults">Restablecer rol</button>
+          <button type="submit">Guardar todo</button>
         </div>
         <output id="adminStatus" aria-live="polite"></output>
       </form>

@@ -35,6 +35,11 @@
     pastries.map((item) => item.name),
   ];
   const drafts = new Map();
+  const edited = new Set();
+  function trackChange(i) {
+    edited.add(i);
+    status.textContent = "Sin guardar · " + Array.from(edited, j => role.options[j].text).join(", ");
+  }
   function showRole(reset = false) {
     const i = role.selectedIndex;
     if (reset || !drafts.has(i)) drafts.set(i, startingInventory(i, reset));
@@ -61,17 +66,17 @@
       });
       input.oninput = () => {
         values[j] = input.value;
-        status.textContent = "";
+        trackChange(i);
       };
       label.append(input);
       fields.append(label);
     });
-    status.textContent = reset
-      ? "Pulsa Guardar para aplicar los valores originales."
-      : "";
+    if (reset) trackChange(i);
   }
   $("admin").onclick = () => {
     drafts.clear();
+    edited.clear();
+    status.textContent = "";
     showRole();
     panel.showModal();
     panel.scrollTop = 0;
@@ -81,15 +86,32 @@
   $("defaults").onclick = () => showRole(true);
   $("settings").onsubmit = (e) => {
     e.preventDefault();
-    const i = role.selectedIndex;
+    if (!edited.size) {
+      status.textContent = "No hay cambios pendientes.";
+      return;
+    }
+    // Validar también los roles que ya no están visibles antes de escribir.
+    for (const i of edited) {
+      const invalid = drafts.get(i).findIndex(v => v === "" || !validQuantity(Number(v)));
+      if (invalid !== -1) {
+        role.selectedIndex = i;
+        showRole();
+        const input = fields.querySelectorAll("input")[invalid];
+        input.focus();
+        input.reportValidity();
+        return;
+      }
+    }
+    const saved = [];
     try {
-      localStorage.setItem(
-        inventoryKey(i),
-        JSON.stringify(drafts.get(i).map(Number)),
-      );
-      status.textContent = "Guardado para " + role.value + ".";
+      for (const i of edited) {
+        localStorage.setItem(inventoryKey(i), JSON.stringify(drafts.get(i).map(Number)));
+        saved.push(role.options[i].text);
+        edited.delete(i);
+      }
+      status.textContent = "Guardado · " + saved.join(", ");
     } catch {
-      status.textContent = "No se pudo guardar en este navegador.";
+      status.textContent = "No se pudo guardar · " + Array.from(edited, i => role.options[i].text).join(", ");
     }
   };
 }
