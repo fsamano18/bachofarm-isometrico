@@ -186,7 +186,7 @@ function stallImage(k, lit) {
           g.scale(0.68, 0.68);
           if (baking) ingredientArt(j,0,0);
           else if (milling) millInput(j, 0, 0);
-          else if (ranching) feedArt(j % 2);
+          else if (ranching) feedArt();
           else seedPacket(j);
           g.restore();
         } else (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce)(j, x, y);

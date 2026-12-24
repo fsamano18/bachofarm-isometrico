@@ -1,16 +1,4 @@
 "use strict";
-function icon(c, i, packet = true) {
-  let prev = g;
-  g = ctx(c);
-  g.translate(14, 15);
-  if (ranching) {
-    if (packet) feedArt(i - 2);
-    else animalProduct(i - 2, 0, 0);
-  } else if (i < 2) toolArt(i);
-  else if (packet) seedPacket(i - 2);
-  else produce(i - 2, 0, 0);
-  g = prev;
-}
 function setupIndicators() {
   const prev = g;
   g = ctx($("drop"));
@@ -47,17 +35,16 @@ function setupHotbar() {
   if (workshop()) return setupMillBar(bar);
   bar.classList.toggle("ranch", ranching);
   bar.classList.toggle("farm", isFarmer());
-  const labels = ranching ? pens.map(p => p.label) : tools;
+  const labels = ranching ? ranchTools : tools;
   labels.forEach((label, i) => {
     const b = document.createElement("button");
     b.title = (i + 1) + " · " + label;
     const picture = '<canvas width="28" height="28"></canvas>';
+    b.innerHTML = "<small>" + (i + 1) + "</small>" + picture + "<b></b>";
     if (ranching) {
-      b.innerHTML = picture + "<span>" + label + "<small></small></span>";
-      icon(b.firstChild, i + 2, false);
-      b.onclick = () => goPen(i);
+      ranchIcon(b.children[1], ["feed","basket","pail","shovel"][i]);
+      b.onclick = () => useRanchTool(i);
     } else {
-      b.innerHTML = "<small>" + (i + 1) + "</small>" + picture + "<b></b>";
       farmIcon(b.children[1], "tool", i);
       b.onclick = () => select(i);
     }
@@ -72,8 +59,12 @@ function updateHotbar() {
   if (milling) return updateMillBar(bar);
   [...bar.children].forEach((b, i) => {
     if (ranching) {
-      b.querySelector("small").textContent = penStatus(i);
-      b.classList.toggle("ready", S.herd.ready[i] > 0);
+      const count = i ? S.herd.ready[i - 1] : S.herd.feed;
+      b.lastChild.textContent = i && !count ? "" : count;
+      b.classList.toggle("ready", i > 0 && count > 0);
+      b.classList.toggle("chosen", tool === i);
+      b.setAttribute("aria-pressed", tool === i);
+      b.setAttribute("aria-label", ranchTools[i] + " " + count);
     } else {
       b.classList.toggle("chosen", tool === i);
       b.setAttribute("aria-pressed", tool === i);
@@ -132,84 +123,20 @@ function modal(m) {
   if (cityPanel(m)) return;
   if (workshop()) return millPanel(m);
   if (isFarmer() && m!=="desk" && m!=="tasks") return farmPanel(m);
-  let plants = Object.values(S.soil).filter((a) => a.i >= 0),
-    total = S.stock.reduce((a, b) => a + b, 0),
-    value = S.stock.reduce((a, b, i) => a + b * sell[i], 0),
-    shop = !!stalls[m],
-    selling = m === "sell";
-  let title = shop
-    ? stalls[m]
-    : m === "desk"
-      ? "Escritorio de Campo"
-      : m === "tasks"
-        ? "Tareas del día"
-        : "Almacén";
-  let html = '<button style="float:right" data-m="">X</button><h2>' + title + "</h2>";
-  if (m === "tasks") html += dailyTasks();
+  if (ranching && m !== "tasks") return ranchPanel(m);
+  let html = '<button style="float:right" data-m="">X</button>';
+  if (m === "tasks") html += "<h2>Tareas del día</h2>" + dailyTasks();
   else {
-    html += "Día " + S.day + " · $" + S.money;
-    if (shop) {
-      html +=
-        '<div class="tabs">' +
-        Object.entries(stalls)
-          .map(
-            ([id, title]) =>
-              '<button data-m="' + id + '" class="' + (m === id ? "chosen" : "") + '">' + title + "</button>",
-          )
-          .join("") +
-        "</div>";
-      html +=
-        "<p>" +
-        (selling
-          ? ranching
-            ? "Productos del rancho · Precio por unidad"
-            : "Tu cosecha · Precio por unidad"
-          : m === "buy"
-            ? ranching
-              ? "Grano para gallinas y heno para vacas"
-              : "Semillas para plantar · Precio por unidad"
-            : "Productos para el almacén · Precio por unidad") +
-        "</p>";
-    }
-    if (!shop) html += "<p>Reserva de agua " + S.w + "/12</p>" + dailyTasks();
-    if (ranching && !shop) html += ranchReport();
-    if (m === "desk" && !ranching)
-      html +=
-        "<p>Plantas sembradas " +
-        plants.length +
-        "<br>Maduras " +
-        plants.filter((a) => a.s === 3).length +
-        "<br>Secas " +
-        plants.filter((a) => !a.wet).length +
-        "</p>";
-    if (m !== "desk")
-      (ranching && m === "buy" ? ["Grano", "Heno"] : names).forEach((s, i) => {
-        html +=
-          '<div class="row"><span><canvas width="28" height="28"></canvas>' +
-          s +
-          " ×" +
-          (m === "buy" ? (ranching ? S.herd.feed : S.seeds) : S.stock)[i] +
-          "</span> $" +
-          (m === "buy" ? buy : m === "goods" ? retail : sell)[i] +
-          (shop
-            ? '<button data-i="' +
-              i +
-              '">' +
-              (selling ? "Vender" : "+1") +
-              "</button>" +
-              (!selling ? '<button data-i="' + i + '" data-n="5">+5</button>' : "")
-            : "") +
-          "</div>";
-      });
-    if (m !== "buy" && m !== "goods") html += "<p>En almacén " + total + " · Valor $" + value + "</p>";
-    if (!shop) html += '<button data-m="trip">Viajar al mercado</button>';
-    else if (selling) html += '<button data-i="-1">Vender todo</button>';
+    const plants = Object.values(S.soil).filter(a => a.i >= 0);
+    const total = S.stock.reduce((a,b) => a+b,0);
+    const value = S.stock.reduce((a,b,i) => a+b*sell[i],0);
+    html += `<h2>Escritorio de Campo</h2>Día ${S.day} · $${S.money}
+      <p>Reserva de agua ${S.w}/12</p>${dailyTasks()}
+      <p>Plantas sembradas ${plants.length}<br>Maduras ${plants.filter(a=>a.s===3).length}
+      <br>Secas ${plants.filter(a=>!a.wet).length}</p>
+      <p>En almacén ${total} · Valor $${value}</p><button data-m="trip">Viajar al mercado</button>`;
   }
-  if (m==="goods") html+=foodMenu();
   $("modal").innerHTML = html;
-  $("modal")
-    .querySelectorAll("canvas")
-    .forEach((c, i) => icon(c, i + 2, m === "buy"));
 }
 $("overlay").onclick = (e) => {
   let b = e.target.dataset;
@@ -228,6 +155,7 @@ $("overlay").onclick = (e) => {
   else if (b.eat !== undefined) taste(+b.eat);
   else if (baking && e.target.closest("[data-bake]")) bakeryCommand(e.target.closest("[data-bake]").dataset.bake);
   else if (workshop() && e.target.closest("[data-mill]")) millCommand(e.target.closest("[data-mill]").dataset.mill);
+  else if (ranching && e.target.closest("[data-ranch]")) ranchCommand(e.target.closest("[data-ranch]").dataset.ranch);
   else if (isFarmer() && e.target.closest("[data-farm]")) farmCommand(e.target.closest("[data-farm]").dataset.farm);
   else if (b.tool !== undefined) {
     modal("");
@@ -236,44 +164,5 @@ $("overlay").onclick = (e) => {
     modal("");
     travel();
   } else if (b.m !== undefined) modal(b.m);
-  else if (b.i !== undefined) {
-    let i = +b.i,
-      n = +(b.n || 1);
-    if (mode === "buy" || mode === "goods") {
-      let seeds = mode === "buy",
-        price = (seeds ? buy : retail)[i] * n;
-      if (S.money < price) return fail("Faltan monedas");
-      S.money -= price;
-      (seeds ? (ranching ? S.herd.feed : S.seeds) : S.stock)[i] += n;
-      notify(
-        "+" +
-          n +
-          " " +
-          (seeds
-            ? ranching
-              ? pens[i].feed.toLowerCase()
-              : "semillas de " + names[i].toLowerCase()
-            : names[i].toLowerCase()) +
-          " · -$" +
-          price,
-      );
-    } else {
-      let count = 0,
-        initial = S.money;
-      S.stock.forEach((v, j) => {
-        let q = i < 0 ? v : j === i ? min(v, 1) : 0;
-        S.money += q * sell[j];
-        count += q;
-        S.stock[j] -= q;
-      });
-      if (!count) return fail("No hay productos");
-      notify("Venta · +$" + (S.money - initial));
-      progress(2, count);
-    }
-    sound("coin");
-    update();
-    save();
-    modal(mode);
-    $("note").hidden = false;
-  }
+
 };

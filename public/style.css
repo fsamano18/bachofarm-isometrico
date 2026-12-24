@@ -425,16 +425,6 @@ button,
   padding: 0 3px;
 }
 
-#bar.ranch button {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  text-align: left;
-  white-space: nowrap;
-  padding: 5px 10px 8px 4px;
-}
-#bar.ranch small { position: static; display: block; color: #74381d; }
-#bar.ranch canvas { width: 38px; }
 #bar.ranch .ready { background: #cce97c; }
 #hud:not([hidden]):has(#bar:not([hidden])) ~ #overlay[hidden] + #note {
   bottom: calc(var(--b) + 82px);
@@ -443,13 +433,6 @@ button,
   #bar { gap: 10px; }
   #bar button { padding: 4px; }
   #bar canvas { width: 36px; }
-  #bar.ranch button { padding: 5px 4px 7px; font-size: 14px; gap: 1px; }
-  #bar.ranch canvas { width: 24px; }
-  #bar.ranch small { font-size: 12px; }
-}
-@media (max-width: 365px) {
-  #bar.ranch canvas { width: 20px; }
-  #bar.ranch button { font-size: 13px; }
 }
 
 #miller {

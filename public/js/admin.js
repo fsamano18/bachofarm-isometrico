@@ -24,7 +24,7 @@
     status = $("adminStatus");
   const inputs = [
     farmInputs,
-    ["Grano", "Heno"],
+    ["Alimento animal", "Pan"],
     supplies.map((item) => item.name),
     ingredients.map((item) => item.name),
   ];
@@ -84,7 +84,7 @@
     const i = role.selectedIndex;
     try {
       localStorage.setItem(
-        settingsKey + "-" + i,
+        inventoryKey(i),
         JSON.stringify(drafts.get(i).map(Number)),
       );
       status.textContent = "Guardado para " + role.value + ".";

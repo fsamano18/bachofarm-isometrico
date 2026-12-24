@@ -3,17 +3,18 @@
 // El suelo es transitable. Solo se cruza la cerca por la puerta.
 const ranchMap = [];
 const pens = [
-  { k: "coop", label: "Gallinas", feed: "Grano", yield: 3, waste: 1, seconds: 12, gate: [12, 8], work: [11, 8], w: 5, h: 3 },
-  { k: "pasture", label: "Vacas", feed: "Heno", yield: 2, waste: 2, seconds: 18, gate: [7, 13], work: [6, 13], w: 4, h: 5 },
-  { k: "compost", label: "Compostera", work: [13, 10] },
+  { k: "coop", label: "Gallinero", yield: 5, seconds: 40, gate: [12, 8], work: [11, 8], w: 5, h: 3 },
+  { k: "pasture", label: "Establo", yield: 2, seconds: 60, gate: [7, 13], work: [6, 13], w: 4, h: 5 },
+  { k: "compost", label: "Estercolero", yield: 10, seconds: 40, work: [13, 10] },
 ];
 const productNames = ["Huevos", "Leche", "Estiércol"];
+const ranchTools = ["Alimento animal", "Cesta de huevos", "Cubeta de leche", "Pala de limpieza"];
 const ranchTips = [
-  "Toca cada corral para dar comida y agua a los animales.",
-  "En el mercado venden grano para las gallinas y heno para las vacas.",
-  "Recoge el estiércol de ambos corrales en la compostera.",
-  "Al dormir termina la producción pendiente. Puedes recogerla al despertar.",
-  "El pozo del centro repone el agua del rancho.",
+  "Toca el alimento para elegir un lote. Cada lote consume una ración.",
+  "El Molinero vende alimento animal en el mercado.",
+  "Usa la cesta, la cubeta o la pala para recoger cada lote.",
+  "El Panadero compra huevos y leche. El Molinero compra estiércol.",
+  "La ciudad cobra un 10 % de comisión por los excedentes.",
 ];
 const penTiles = new Map();
 function buildRanch() {
@@ -58,60 +59,56 @@ function passesFence(x, y, u, v) {
   return pen.k === "coop" ? m === a && n === b + 1 : m === a + 1 && n === b;
 }
 function newHerd() {
-  return { feed: [3, 3], fedDay: [0, 0], seconds: [0, 0], ready: [0, 0, 0] };
+  return { feed: 6, seconds: [0, 0, 0], ready: [0, 0, 0] };
+}
+function migrateHerd(data) {
+  const h = data.herd;
+  if (Array.isArray(h.feed)) {
+    h.feed = h.feed[0] + h.feed[1];
+    // Conservar el estiércol ya comprometido por lotes del sistema anterior.
+    h.legacyWaste = h.seconds.map((left, i) => left ? i + 1 : 0);
+    h.seconds.push(0);
+    delete h.fedDay;
+  }
+  data.bread ??= 3;
 }
 function penStatus(i) {
-  const herd = S.herd;
-  if (herd.ready[i]) return (i === 1 ? "Ordeñar" : "Recoger") + " · " + herd.ready[i];
-  if (i === 2) return "Vacía";
-  if (herd.seconds[i] > 0) return Math.ceil(herd.seconds[i]) + " s";
-  if (herd.fedDay[i] === S.day) return "Mañana";
-  return herd.feed[i] ? "Alimentar" : "Sin alimento";
+  const {ready, seconds, feed} = S.herd;
+  if (seconds[i]) return Math.ceil(seconds[i]) + " s";
+  if (ready[i]) return (i === 1 ? "Ordeñar" : "Recoger") + " · " + ready[i];
+  return feed ? "Disponible" : "Sin alimento";
 }
-function tend(i) {
-  const herd = S.herd,
-    p = pens[i];
-  if (herd.ready[i]) {
-    const n = herd.ready[i];
-    S.stock[i] += n;
-    herd.ready[i] = 0;
-    sound("pick");
-    notify("+" + n + " · " + productNames[i] + " al almacén");
-    if (i < 2) progress(1);
-  } else if (i === 2) {
-    notify("El estiércol llega cuando termina la producción de cada corral.");
-  } else if (herd.seconds[i] > 0) {
-    notify(p.label + " · Listo en " + penStatus(i));
-  } else if (herd.fedDay[i] === S.day) {
-    notify("Ya atendiste este corral. Vuelve mañana.");
-  } else if (!herd.feed[i]) {
-    fail("Compra " + p.feed.toLowerCase() + " en el mercado.");
-  } else if (S.w < 1) {
-    fail("Toca el pozo del centro para reponer el agua.");
-  } else if (S.e < 4) {
-    fail("Necesitas 4 de energía. Descansa o come.");
-  } else {
-    herd.fedDay[i] = S.day;
-    herd.feed[i]--;
-    S.w--;
-    S.e -= 4;
-    herd.seconds[i] = p.seconds;
-    sound(i ? "moo" : "cluck");
-    notify(p.label + " · Comida y agua servidas");
-    progress(0);
-  }
+function startPen(i) {
+  const h = S.herd;
+  if (!pens[i] || !h.feed || h.ready[i] || h.seconds[i]) return false;
+  h.feed--;
+  h.seconds[i] = pens[i].seconds;
+  progress(0);
+  return true;
+}
+function collectPen(i) {
+  const h = S.herd;
+  if (!h.ready[i] || h.seconds[i]) return false;
+  S.stock[i] += h.ready[i];
+  h.ready[i] = 0;
+  progress(1);
+  return true;
 }
 function production(dt) {
+  const h = S.herd;
   let changed = false, finished = false;
-  for (let i = 0; i < 2; i++) {
-    let herd = S.herd,
-      before = herd.seconds[i];
+  for (let i = 0; i < pens.length; i++) {
+    const before = h.seconds[i];
     if (!before) continue;
-    herd.seconds[i] = max(0, before - dt);
-    if (Math.ceil(before) !== Math.ceil(herd.seconds[i])) changed = true;
-    if (!herd.seconds[i]) {
-      herd.ready[i] += pens[i].yield;
-      herd.ready[2] += pens[i].waste;
+    h.seconds[i] = max(0, before - dt);
+    if (Math.ceil(before) !== Math.ceil(h.seconds[i])) changed = true;
+    if (!h.seconds[i]) {
+      if (h.legacyWaste?.[i]) {
+        h.ready[i] += i === 0 ? 3 : 2;
+        h.ready[2] += h.legacyWaste[i];
+        h.legacyWaste[i] = 0;
+        if (!h.legacyWaste.some(Boolean)) delete h.legacyWaste;
+      } else h.ready[i] += pens[i].yield;
       finished = true;
     }
   }
@@ -119,26 +116,42 @@ function production(dt) {
     save();
     if (!sequence) {
       sound("plant");
-      notify("¡Producción lista! Toca el corral para recogerla.");
+      notify("¡Lote listo! Usa la herramienta de recolección.");
     }
   }
   return changed;
 }
-function ranchReport() {
-  return (
-    "<p>3 gallinas · 2 vacas</p>" +
-    pens.map((p, i) => '<div class="row">' + p.label + "<span>" + penStatus(i) + "</span></div>").join("") +
-    "<p>Grano ×" +
-    S.herd.feed[0] +
-    " · Heno ×" +
-    S.herd.feed[1] +
-    "</p>"
-  );
-}
-function goPen(i) {
+function goPen(i, order) {
   if (!ranching || !onFarm() || !started || sequence || mode) return;
   const o = ranchMap.find((o) => o.k === pens[i].k);
-  walk(o.x, o.y, o);
+  walk(o.x, o.y, o, order);
+}
+const ranchPrices = () => [ingredients[2].price, ingredients[3].price, supplies[2].price];
+const ranchCosts = () => [recipes[1].price, pastries[0].price];
+function ranchBuy(i, n) {
+  if (!ranching || !S.market || ![0,1].includes(i) || ![1,5].includes(n)) return false;
+  const price = ranchCosts()[i] * n;
+  if (price > S.money) return false;
+  S.money = Math.round((S.money - price) * 10) / 10;
+  if (i === 0) S.herd.feed += n;
+  else S.bread += n;
+  return true;
+}
+function ranchSell(i, city) {
+  if (!ranching || !(S.market || (city && S.city)) || ![-1,0,1,2].includes(i)) return false;
+  const prices = ranchPrices();
+  let count = 0, gross = 0;
+  S.stock.forEach((n,j) => {
+    const qty = i === -1 ? n : i === j && n ? 1 : 0;
+    count += qty;
+    gross += qty * prices[j];
+    S.stock[j] -= qty;
+  });
+  if (!count) return false;
+  // Trabajar en décimas de oro para cobrar exactamente el 10 %.
+  S.money = (Math.round(S.money * 10) + gross * (city ? 9 : 10)) / 10;
+  progress(2,count);
+  return true;
 }
 function animalProduct(i, x, y) {
   if (i === 0) {
@@ -173,19 +186,12 @@ function animalProduct(i, x, y) {
     leaf(x + 1, y - 5, 1, 13);
   }
 }
-function feedArt(i) {
-  if (i === 0) {
-    oval(0, 2, 9, 8, 1);
-    oval(0, 2, 8, 7, 6);
-    oval(0, -4, 8, 4, 2);
-    for (let j = 0; j < 10; j++) rect(((j * 7) % 13) - 6, -6 + (j % 4), 2, 2, j % 2 ? 21 : 22);
-    rect(-7, 2, 15, 3, 18);
-  } else {
-    box(-10, -6, 21, 14, 21);
-    rect(-9, -5, 19, 4, 22);
-    for (let j = -7; j < 9; j += 3) rect(j, j % 4, 3, 1, 7);
-    for (let d of [-5, 5]) rect(d, -6, 2, 14, 40);
-  }
+function feedArt() {
+  oval(0, 2, 9, 8, 1);
+  oval(0, 2, 8, 7, 6);
+  oval(0, -4, 8, 4, 2);
+  for (let j = 0; j < 10; j++) rect(((j * 7) % 13) - 6, -6 + (j % 4), 2, 2, j % 2 ? 21 : 22);
+  rect(-7, 2, 15, 3, 18);
 }
 function cowSprite(brown, step, graze, tail) {
   return sprite(
@@ -249,11 +255,11 @@ function ranchFloor(o) {
     () => {
       let a = p.w * 10,
         b = p.h * 10;
-      plane(-a, -b, 0, a * 2, b * 2, o.k === "coop" ? 42 : 14);
+      plane(-a, -b, 0, a * 2, b * 2, 14);
       for (let i = 0; i < 125; i++) {
         let x = rand(a * 2 - 6) - a + 3,
           y = rand(b * 2 - 6) - b + 3;
-        rect(...project(x, y), rand(3) + 1, 1, o.k === "coop" ? [41, 6, 7][i % 3] : [13, 15, 16][i % 3]);
+        rect(...project(x, y), rand(3) + 1, 1, [13, 15, 16][i % 3]);
       }
     },
     216,
@@ -262,7 +268,7 @@ function ranchFloor(o) {
     110,
   );
 }
-// El gallinero y las pacas tienen su propia base, independiente del suelo.
+// El gallinero y el establo tienen su propia base, independiente del suelo.
 function penShelter(o) {
   return sprite(
     "refugio-" + o.k,
@@ -291,19 +297,26 @@ function penShelter(o) {
         plane(-34, 0, 1, 12, 14, 41);
         for (let j = 1; j < 14; j += 4) plane(-34, j, 1, 12, 1, 2);
       } else {
-        for (let [x, y] of [
-          [-34, -41],
-          [-14, -41],
-          [-27, -44],
-        ]) {
-          let h = x === -27 ? 13 : 0;
-          block(x, y, h, 16, 12, 13, 22, 21, 5);
-          for (let i = 0; i < 5; i++) frontPanel(x + 1, y + 12, h + 1 + i * 2, 14, 1, i % 2 ? 22 : 6);
-          for (let j of [3, 12]) {
-            plane(x + j, y, h + 13, 2, 12, 40);
-            frontPanel(x + j, y + 12, h, 2, 13, 2);
-          }
+        // Establo abierto con pacas bajo una cubierta de tejas a dos aguas.
+        block(-38,-48,0,38,3,25,6,40,2);
+        block(-3,-46,0,3,18,25,6,5,2);
+        for (const u of [-36,-21]) {
+          block(u,-43,0,14,13,12,22,21,5);
+          for (const d of [3,10]) frontPanel(u+d,-30,0,2,12,40);
         }
+        for (const u of [-38,-21,-4]) block(u,-29,0,4,4,25,7,6,40);
+        block(-39,-29,22,40,4,4,7,6,40);
+        poly(5,...project(0,-51,26),...project(0,-36,37),...project(0,-21,26));
+        for (const d of [-1,1]) {
+          for(let j=0;j<7;j++) {
+            const u=-41+j*6;
+            poly(j%2?18:19,...project(u,-36,37),...project(u+6,-36,37),
+              ...project(u+6,-36+d*15,26),...project(u,-36+d*15,26));
+            line(...project(u,-36,37),...project(u,-36+d*15,26),17);
+          }
+          line(...project(1,-36,37),...project(1,-36+d*15,26),2,2);
+        }
+        line(...project(-41,-36,37),...project(1,-36,37),20,2);
       }
     },
     216,
@@ -358,8 +371,9 @@ function penLayers(o, layer) {
   part(tx, ty, (x, y) => {
     g.translate(x, y);
     block(a - 29, -b + 5, 0, 23, 11, 7, 40, 41, 2);
-    plane(a - 27, -b + 7, 7, 19, 7, 26);
-    plane(a - 24, -b + 10, 7, 10, 1, 28);
+    const full = S.herd.seconds[coop ? 0 : 1] || S.herd.seconds[2];
+    plane(a - 27, -b + 7, 7, 19, 7, full ? 21 : 2);
+    if (full) plane(a - 24, -b + 10, 7, 10, 1, 22);
   }, 24, 13);
 
   for (let j = 0; j < (coop ? 3 : 2); j++) {
@@ -378,8 +392,7 @@ function penLayers(o, layer) {
   }
 }
 function drawRanch(o, i) {
-  let p = pens[i],
-    herd = S.herd,
+  let herd = S.herd,
     c;
   if (i === 2) {
     c = sprite("compost", () => {
@@ -403,22 +416,36 @@ function drawRanch(o, i) {
       stamp(penShelter(o), 0, 0);
     }, 216, 178, 108, 110);
   }
-  let mark = (i === 2 ? -45 : i === 0 ? -53 : -60) + R(2 * sin(3 * t + i));
-  const [x, y] = iso(o.x, o.y), [u, v] = iso(px, py);
-  if (abs(x - u) < 22 && abs(y + mark - v + 16) < 30) return { c, mark: 0 };
-  oval(0, mark, 12, 12, 1);
-  oval(0, mark - 1, 11, 11, herd.ready[i] ? 22 : 8);
-  poly(1, -4, mark + 10, 4, mark + 10, 0, mark + 15);
-  g.save();
-  g.translate(0, mark - 1);
-  if (herd.ready[i] || i === 2) animalProduct(i, 0, 0);
-  else if (herd.seconds[i]) label(String(Math.ceil(herd.seconds[i])), 0, 4, 11, 1);
-  else if (herd.fedDay[i] === S.day) {
-    line(-5, 0, -1, 4, 11, 2);
-    line(-1, 4, 5, -5, 11, 2);
-  } else feedArt(i);
-  g.restore();
+  const [x, y] = iso(o.x, o.y), [ax, ay] = iso(px, py);
+  let mark = [-70, -80, -49][i];
+  if (abs(x - ax) < 35 && abs(y + mark - ay + 17) < 31) {
+    mark = min(mark, ay - y - 49);
+  }
   return { c, mark };
+}
+
+function drawRanchProgress() {
+  for (const hit of hits) {
+    const i = pens.findIndex(p => p.k === hit.o.k);
+    if (i < 0) continue;
+    const left = S.herd.seconds[i], ready = S.herd.ready[i];
+    if (left) hit.timer = true;
+    g.save();
+    g.translate(hit.x, hit.y + hit.mark);
+    if (left) {
+      box(-21, -10, 43, 20, 2);
+      label(Math.ceil(left) + " s", 0, 1, 11, 9);
+      rect(-18, 3, 37, 4, 40);
+      rect(-18, 3, R(37 * (1 - left / pens[i].seconds)), 4, 15);
+    } else {
+      poly(1, -4, 10, 4, 10, 0, 15);
+      oval(0, 0, 12, 12, 1);
+      oval(0, -1, 11, 11, ready ? 22 : 8);
+      animalProduct(i, 0, -1);
+      if (ready) star(12, -9 + R(sin(t*3)*2), 22, 4);
+    }
+    g.restore();
+  }
 }
 
 function ranchWell() {

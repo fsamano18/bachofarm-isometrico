@@ -28,37 +28,76 @@ function simulation() {
   return { run, state: () => JSON.parse(run("JSON.stringify(S)")) };
 }
 
-test("Cada corral consume una sola ración diaria y aporta estiércol", () => {
-  const { run, state } = simulation();
-  run("tend(0); tend(1); tend(0); production(12)");
-  assert.deepEqual(state().herd.ready, [3, 0, 1]);
-  assert.equal(state().w, 10);
-  assert.equal(state().e, 92);
-  run("tend(0);tend(2);production(6);tend(1);tend(2);tend(0);tend(1);production(30)");
-  assert.deepEqual(state().stock, [3, 2, 3]);
-  assert.deepEqual(state().herd.feed, [2, 2]);
-  assert.deepEqual(state().herd.ready, [0, 0, 0]);
-  run("S.day++;tend(0);tend(1);production(Infinity)");
-  assert.deepEqual(state().herd.ready, [3, 2, 3]);
+test("Tres lotes independientes consumen una ración cada uno y se pueden repetir", () => {
+  const {run,state} = simulation();
+  run("startPen(0);startPen(1);startPen(2)");
+  assert.deepEqual(state().herd.seconds,[40,60,40]);
+  assert.equal(state().herd.feed,3);
+  assert.ok(!run("startPen(0) || collectPen(1)"));
+  run("production(39)");
+  assert.deepEqual(state().herd.ready,[0,0,0]);
+  run("production(1)");
+  assert.deepEqual(state().herd.ready,[5,0,10]);
+  assert.ok(!run("startPen(2)"));
+  run("collectPen(0);collectPen(2);production(20);collectPen(1)");
+  assert.deepEqual(state().stock,[6,3,11]);
+  assert.ok(!run("collectPen(1)"));
+  assert.ok(run("startPen(1)"));
+  assert.equal(state().herd.feed,2);
+  assert.equal(state().w,12);
 });
 
-test("Sin recursos no se inicia la producción ni se descuenta una ración", () => {
-  const { run, state } = simulation();
-  for (const missing of ["S.w=0", "S.e=3", "S.herd.feed[1]=0"]) {
-    run("S=initialState(true);" + missing);
-    const before = state();
-    run("tend(1);production(60)");
-    assert.deepEqual(state(), before);
-  }
+test("Sin alimento no se inicia ningún lote", () => {
+  const {run,state} = simulation();
+  run("S.herd.feed=0");
+  const before=state();
+  run("startPen(0);startPen(1);startPen(2);production(60)");
+  assert.deepEqual(state(),before);
+});
+
+test("El rancho conserva el alimento y el estiércol pendiente del sistema anterior",()=>{
+  const {run,state}=simulation();
+  run("S.herd={feed:[3,4],fedDay:[1,1],seconds:[2,5],ready:[0,0,4]};delete S.bread;save();S=readSave(key)");
+  assert.equal(state().herd.feed,7);
+  assert.equal(state().bread,3);
+  assert.deepEqual(state().herd.seconds,[2,5,0]);
+  run("production(2);save();S=readSave(key);production(3)");
+  assert.equal(state().herd.ready[2],7);
+  run("collectPen(0);startPen(0);production(40)");
+  assert.equal(state().herd.ready[2],7);
+  run('localStorage.setItem(settingsKey+"-1","[100,3,8,4,2,1]"); S=newGame(1)');
+  assert.equal(state().herd.feed,11);
+  assert.deepEqual(state().stock,[4,2,1]);
+});
+
+test("El Molinero vende alimento, la venta directa no cobra comisión y la Ciudad cobra el 10 %",()=>{
+  const {run,state}=simulation();
+  assert.ok(!run("ranchBuy(0,1) || ranchSell(0,true)"));
+  run("S.market=true");
+  assert.ok(!run("ranchBuy(0,5)"));
+  assert.ok(run("ranchBuy(0,1) && ranchBuy(1,1)"));
+  assert.equal(state().herd.feed,7);
+  assert.equal(state().bread,4);
+  assert.equal(state().money,58);
+  assert.ok(run("ranchSell(0,false)"));
+  assert.equal(state().money,72);
+  run("S.market=false;S.city=true");
+  assert.ok(!run("ranchBuy(0,1) || ranchSell(1,false)"));
+  assert.ok(run("ranchSell(1,true)"));
+  assert.equal(state().money,100.8);
+  assert.ok(run("ranchSell(-1,true)"));
+  assert.equal(state().money,106.2);
+  assert.ok(!run("ranchSell(-1,true)"));
+  assert.deepEqual(state().stock,[0,0,0]);
 });
 
 test("Recargar el rancho conserva el tiempo pendiente y la partida agrícola", () => {
   const { run, state } = simulation();
   run("S=initialState(false); S.day=7; key=farmKey;save()");
-  run("S=initialState(true);key=ranchKey;tend(1);production(8);save();S=readSave(ranchKey)");
-  assert.equal(state().herd.seconds[1], 10);
-  run("production(10);save()");
-  assert.deepEqual(state().herd.ready, [0, 2, 2]);
+  run("S=initialState(true);key=ranchKey;startPen(1);production(8);save();S=readSave(ranchKey)");
+  assert.equal(state().herd.seconds[1], 52);
+  run("production(52);save()");
+  assert.deepEqual(state().herd.ready, [0, 2, 0]);
   assert.equal(run("readSave(farmKey).day"), 7);
   assert.equal(run("Object.keys(readSave(farmKey).soil).length"), 28);
 });
@@ -220,7 +259,7 @@ test("El ajuste del molino se guarda y no se puede repetir en el mismo lote", ()
   assert.equal(state().mill.batch.left,10);
   run('millStation("windmill","tune")');
   assert.equal(state().mill.batch.left,10);
-  assert.equal(run("readSave(ranchKey).herd.feed[0]"),3);
+  assert.equal(run("readSave(ranchKey).herd.feed"),6);
   run("tickMill(Infinity); S=readSave(millKey)");
   assert.equal(run("packBatch()"),true);
 });
@@ -293,7 +332,7 @@ test("Cada receta usa sus ingredientes una vez, se guarda y solo se recoge tras 
     stock[i]+=output;
     assert.deepEqual(state().stock,stock);
     assert.equal(state().bakery.batch,null);
-    assert.equal(run("readSave(ranchKey).herd.feed[0]"),3);
+    assert.equal(run("readSave(ranchKey).herd.feed"),6);
   }
 });
 
@@ -401,15 +440,15 @@ test("El inventario inicial se configura por rol y respeta las partidas guardada
       values[0] = 200 + ${i};
       values[1] = 99;
       values[values.length - 1] = 42;
-      localStorage.setItem(settingsKey + "-${i}", JSON.stringify(values));
+      localStorage.setItem(inventoryKey(${i}), JSON.stringify(values));
       S = newGame(${i});
     }`);
     assert.equal(state().money, 200+i);
-    assert.equal(run("S." + path + "[0]"), 99);
+    assert.equal(run("S." + path + (i === 1 ? "" : "[0]")), 99);
     assert.deepEqual(state().stock[2], 42);
   });
   assert.equal(run("readSave(ranchKey).money"), 120);
-  assert.equal(run("readSave(ranchKey).herd.feed[0]"), 3);
+  assert.equal(run("readSave(ranchKey).herd.feed"), 6);
   run('localStorage.setItem(settingsKey+"-0","[-1]")');
   assert.equal(run("newGame(0).money"), 120);
 });

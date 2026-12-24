@@ -112,6 +112,7 @@ function cityPanel(m) {
       "</p>" +
       dailyTasks() +
       '<p>La taberna está junto al jardín. Tu camioneta está en el cajón 1.</p><div class="tabs"><button data-visit="tavern">Ir a la taberna</button><button data-visit="truck">Camioneta</button></div>';
+    if (ranching) html += '<button class="route" data-m="surplus">Vender excedentes · Comisión del 10 %</button>';
     if (isFarmer()) html +=
       '<button class="route" data-m="nursery">Comprar semillas y plantones</button>' +
       '<button class="route" data-m="surplus">Vender excedentes a la ciudad</button>';

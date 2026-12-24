@@ -374,6 +374,7 @@ function render() {
       for (let j of [-1, 1]) oval(x + j * (2 + sin(t * 14)), y, 1, 2, i % 2 ? 34 : 9);
       rect(x, y, 1, 3, 1);
     }
+  if (ranching && onFarm()) drawRanchProgress();
   if (isFarmer() && onFarm()) drawGrowth();
   if (baking && onFarm()) drawOvenProgress();
   if (milling && onFarm()) drawMillProgress();

@@ -12,9 +12,7 @@ let baking = false,
   ranching = false,
   key = farmKey,
   names = crops,
-  buy = [10, 12, 18],
-  sell = [25, 30, 45],
-  retail = [32, 38, 56];
+  sell = [25, 30, 45];
 function initialState(ranch, mill = false, baker = false) {
   let state = {
     day: 1,
@@ -44,7 +42,11 @@ function initialState(ranch, mill = false, baker = false) {
     state.mill = newMill();
     state.seeds = [];
     state.stock = [1, 1, 1];
-  } else if (ranch) state.herd = newHerd();
+  } else if (ranch) {
+    state.herd = newHerd();
+    state.stock = [1, 1, 1];
+    state.bread = 3;
+  }
   else {
     state.fertilizer=2;
     state.bread=3;
@@ -73,6 +75,7 @@ function readSave(slot) {
       data.stock = group(data.stock);
       for (let a of Object.values(data.soil)) if (a.i > 2) a.i = 2;
     }
+    if (slot === ranchKey) migrateHerd(data);
     if(slot===farmKey){
       data.fertilizer ??= 2;
       data.bread ??= 3;
@@ -125,12 +128,18 @@ function relocatePlots(soil) {
   }
 }
 const settingsKey = "valle-dorado-inventario-v1";
+const inventoryKey = i => settingsKey + "-" + i + (i === 1 ? "-v2" : "");
 function startingInventory(i, defaults = false, state = initialState(i === 1, i === 2, i === 3)) {
-  const items = state.herd?.feed ?? state.mill?.inputs ?? state.bakery?.inputs ?? [...state.seeds,state.fertilizer,state.bread];
+  const items = state.herd ? [state.herd.feed, state.bread] : state.mill?.inputs ?? state.bakery?.inputs ?? [...state.seeds,state.fertilizer,state.bread];
   const values = [state.money, ...items, ...state.stock];
   if (defaults) return values;
   try {
-    const saved = JSON.parse(localStorage.getItem(settingsKey + "-" + i));
+    let saved = JSON.parse(localStorage.getItem(inventoryKey(i)));
+    if (i === 1 && !saved) {
+      const old = JSON.parse(localStorage.getItem(settingsKey + "-1"));
+      if (Array.isArray(old) && old.length === 6)
+        saved = [old[0], Math.min(999999, old[1] + old[2]), state.bread, ...old.slice(3)];
+    }
     if(i===0 && Array.isArray(saved) && saved.length===7) saved.splice(4,0,state.fertilizer,state.bread);
     if (Array.isArray(saved) && saved.length === values.length &&
         saved.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 999999)) return saved;
@@ -142,7 +151,7 @@ function newGame(i) {
   const [money, ...values] = startingInventory(i, false, state);
   state.money = money;
   state.stock = values.splice(-3);
-  if (state.herd) state.herd.feed = values;
+  if (state.herd) [state.herd.feed, state.bread] = values;
   else if (state.mill) state.mill.inputs = values;
   else if (state.bakery) state.bakery.inputs = values;
   else {state.seeds = values.slice(0,3); [state.fertilizer,state.bread]=values.slice(3); }
@@ -170,10 +179,10 @@ function chooseRole(i) {
     stalls.goods = "Ciudad";
   } else if (ranching) {
     names = productNames;
-    buy = [8, 12];
-    sell = [14, 32, 6];
-    retail = [19, 40, 9];
-    stalls.buy = "Alimento";
+    tool = 0;
+    sell = ranchPrices();
+    stalls.buy = "Insumos";
+    stalls.goods = "Ciudad";
   }
   if (isFarmer()) {
     tool = 4;
@@ -201,12 +210,12 @@ function chooseRole(i) {
       : S.inside
         ? "Bienvenido a casa"
         : baking ? "Prepara la masa con el cuenco" : milling ? "Toca el molino para iniciar un lote" : ranching
-          ? "Toca los corrales para dar comida y agua"
+          ? "Toca el alimento para iniciar un lote"
           : "Toca una parcela vacía para sembrar",
     3,
   );
   save();
-  if (!ranching && !slots[i]) modal("shed");
+  if (!slots[i]) modal("shed");
 }
 let soundChanged = false;
 function setupRoles() {

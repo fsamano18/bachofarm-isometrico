@@ -138,7 +138,7 @@ function interact(x, y, o, k = tool, order) {
       case "coop":
       case "compost":
         face(o.x - S.x, o.y - S.y);
-        tend(pens.findIndex((p) => p.k === o.k));
+        ranchStation(pens.findIndex((p) => p.k === o.k), order);
         break;
       case "sell":
       case "buy":
@@ -191,7 +191,7 @@ function interact(x, y, o, k = tool, order) {
         S.hydration = 100;
         S.w = 12;
         sound("fill");
-        notify("Bebiste agua · Hidratación al 100% · Reserva 12/12");
+        notify(ranching ? "Bebiste agua · Hidratación al 100%" : "Bebiste agua · Hidratación al 100% · Reserva 12/12");
         break;
       case "pond":
         S.w = 12;
