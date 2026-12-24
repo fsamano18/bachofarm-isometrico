@@ -19,7 +19,7 @@ function ride() {
   }
   g.save();
   g.translate(-R(a * 160), R(a * 80) + R((drive && u>=1) * sin(44 * t)));
-  const diagonal = S.city || (workshop() && onFarm());
+  const diagonal = usesDiagonalTruck();
   if (u >= 1 && u < 9.7) puff(39, diagonal ? -15 : -5);
   if (moving) {
     if (diagonal) {
