@@ -151,20 +151,21 @@ function merchant(x, y, v) {
   if (v === 0) flower(5, -18, 8);
   g.restore();
 }
-function stallImage(k, lit) {
+function stallImage(k, lit, display = null) {
   return sprite(
-    "shop-" + k + lit + ranching + milling + baking,
+    display ? "outer-stall-" + display.id + lit : "shop-" + k + lit + ranching + milling + baking,
     () => {
-      let color = stallsColor(k),
-        light = k === "sell" ? 19 : k === "goods" ? 26 : 46;
+      const goods = display?.goods ?? (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce);
+      let color = display?.shade ?? stallsColor(k),
+        light = display?.color ?? (k === "sell" ? 19 : k === "goods" ? 26 : 46);
       if (k === "sell") g.scale(-1, 1);
       block(-27, -16, 0, 54, 5, 27, 6, 40, 2);
       for (let i = 0; i < 3; i++) {
         block(-26 + i * 18, -14, 18, 16, 8, 7, 41);
-        (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce)(i, -6 + i * 18, -36 + i * 9);
+        goods(i, -6 + i * 18, -36 + i * 9);
       }
       for (let u of [-26, 23]) for (let v of [-15, 12]) block(u, v, 0, 3, 3, 59, 6, 5, 2);
-      merchant(0, -6, k === "sell" ? 0 : k === "goods" ? 1 : 2);
+      merchant(0, -6, display ? display.id % 3 : k === "sell" ? 0 : k === "goods" ? 1 : 2);
       block(-27, 6, 0, 54, 13, 13, 5, 40, 2);
       for (let j = 0; j < 9; j++) frontPanel(-26 + j * 6, 19, 2, 5, 10, j % 2 ? 5 : 41);
       block(-28, 5, 12, 56, 15, 3, 6, 5, 3);
@@ -181,11 +182,11 @@ function stallImage(k, lit) {
           else if (ranching) feedArt();
           else seedPacket(j);
           g.restore();
-        } else (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce)(j, x, y);
+        } else goods(j, x, y);
         frontPanel(u, 18, 16, 16, 2, 6);
       }
       block(-32, -3, 0, 12, 12, 11, 6);
-      (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce)(k === "buy" ? 0 : 2, -29, -17);
+      goods(k === "buy" ? 0 : 2, -29, -17);
       g.translate(0, -15);
       // Toldo de lona a dos aguas, con faldón festoneado.
       for (let j = 0; j < 10; j++) {
@@ -301,4 +302,36 @@ function festoon(x, y, w) {
     if (j % 12 === 6)
       poly([19, 22, 26, 34][floor(j / 12) % 4], x + j - 5, h + 1, x + j + 5, h + 1, x + j, h + 11);
   }
+}
+
+// Puestos sin rótulos ni acciones, a ambos lados de los accesos a la plaza.
+const marketOutskirts = [
+  [-2, 2, 0], [-2, 5.5, 1], [-2, 9, 2], [-2, 12.5, 3], [-2, 16, 4],
+  [2, -2, 3], [5.5, -2, 4], [9, -2, 0], [12.5, -2, 1], [16, -2, 2],
+  [-2, 20, 1], [20, -2, 4],
+  [5, 21.5, 2], [8.5, 21.5, 4], [12, 21.5, 1], [15.5, 21.5, 0],
+  [21.5, 1.5, 3], [21.5, 5, 0], [21.5, 13, 4], [21.5, 16.5, 2],
+  [21.5, 20, 1], [19, 23, 3],
+].sort(([a,b],[c,d]) => a+b-c-d);
+
+function flowerPot(i,x,y) {
+  box(x-5,y,11,8,18);
+  box(x-6,y-2,13,4,6);
+  leaf(x,y-1,-1,13);
+  leaf(x,y-2,1,15);
+  for(const d of [-4,0,4]) flower(x+d,y-(d?6:10),[34,9,22][i]);
+}
+
+function outerStall(id, lit) {
+  return sprite("outer-stand-" + id + lit, () => {
+    const [shade,color,goods] = [
+      [4,21,pastryArt], [25,27,ingredientArt], [17,19,produce],
+      [32,34,flowerPot], [11,46,produce],
+    ][id];
+    plane(-35,-27,0,70,71,42);
+    for (let a=-30; a<32; a+=12) plane(a,30,0,9,6,7);
+    shadow(3,4,38,14);
+    g.scale(0.75,0.75);
+    stamp(stallImage("outer",lit,{id,shade,color,goods}),0,0);
+  },144,130,72,85);
 }

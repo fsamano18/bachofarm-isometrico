@@ -29,9 +29,12 @@ function paintCountryside(left, top, drive) {
       const i = y / 20 + x / 40,
         j = y / 20 - x / 40;
       const n = fieldNoise(x, y);
+      const district = (S.market || S.city) && i >= -5 && j >= -5 && i <= 26 && j <= 26;
       const path = countryRoad(i, j, drive);
       stamp(tile(path ? "path" : "grass", n % 23), x, y);
       if (path || (i >= 1 && i <= 16 && j >= 1 && j <= 16)) continue;
+
+      if (district && (i < 1 || j < 1 || i >= 18 || j >= 18)) continue;
 
       const u = x + ((n >>> 8) % 13) - 6,
         v = y + ((n >>> 16) % 7) - 3;
@@ -78,7 +81,7 @@ function countryside(z) {
   const oldSeed = seed;
   for (let y = floor(top / chunkSize) * chunkSize; y < top + H / z; y += chunkSize) {
     for (let x = floor(left / chunkSize) * chunkSize; x < left + W / z; x += chunkSize) {
-      const id = [drive, x, y].join();
+      const id = [S.market ? "market" : drive, x, y].join();
       let c = landscapeChunks.get(id);
       if (!c) {
         c = document.createElement("canvas");
@@ -93,8 +96,22 @@ function countryside(z) {
       g.drawImage(c, x, y);
     }
   }
+  if (S.market || S.city) drawDistrict();
   seed = oldSeed;
   // Mantener a lo sumo 48 bloques o una pantalla en dispositivos panorámicos.
   const capacity = max(48, (Math.ceil(W / z / chunkSize) + 1) * (Math.ceil(H / z / chunkSize) + 1));
   while (landscapeChunks.size > capacity) landscapeChunks.delete(landscapeChunks.keys().next().value);
+}
+
+// Estas manzanas solo se dibujan en el fondo. No forman parte del mapa transitable.
+function drawDistrict() {
+  const cityView = S.city;
+  const sites = cityView ? cityOutskirts : marketOutskirts;
+  const lit = night();
+  for (const [i, j, variant] of sites) {
+    const [x,y] = iso(i,j);
+    const flip = i < 0 || j > 16;
+    const art = cityView ? neighborhoodHouse(variant,lit) : outerStall(variant,lit);
+    stamp(art,x,y,flip);
+  }
 }

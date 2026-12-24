@@ -198,3 +198,79 @@ function drawCityBuilding(k, lit) {
   label(townBuildings[k], 0, mark + 4, 12, 8);
   return { c, mark };
 }
+
+// Fachadas del barrio contiguo. Se deja libre la vía de la camioneta.
+const cityOutskirts = [
+  [-2.5,2,0], [-2.5,6.5,1], [-2.5,11,2], [-2.5,15.5,3],
+  [2,-2.5,3], [6.5,-2.5,4], [11,-2.5,0], [15.5,-2.5,1],
+  [-2.5,20,4], [20,-2.5,2],
+  [6.5,22.5,2], [11,22.5,0], [15.5,22.5,4], [20,22.5,3],
+  [22.5,2,0], [22.5,6,3], [22.5,13.5,1], [22.5,18,2],
+].sort(([a,b],[c,d]) => a+b-c-d);
+
+function neighborhoodHouse(id,lit) {
+  return sprite("district-" + id + lit, () => {
+    const [roof,wall,trim,floors] = [
+      [[20,18,17],8,40,2], [[27,25,24],39,24,3],
+      [[15,46,11],7,3,2], [[7,41,40],8,18,2], [[39,37,29],7,40,3],
+    ][id];
+    const h = floors*23+5;
+    block(-44,-39,-2,88,86,2,38,37,36);
+    for(let u=-43;u<44;u+=11) plane(u,36,0,10,9,39);
+    shadow(6,4,53,22);
+    block(-32,-24,0,64,48,h,7,wall,42);
+    for (let level=0; level<floors; level++) {
+      const base = level*23;
+      block(-33,-25,base,66,50,3,7,trim,2);
+      for (const u of [-27,-6,15]) {
+        if (!level && u===-6) continue;
+        windowAt(...project(u,25,base+20),1,lit);
+      }
+      for (const v of [-7,14]) windowAt(...project(33,v,base+20),-1,lit);
+    }
+    for (const u of [-32,29]) block(u,24,0,3,3,h,7,trim,2);
+    frontPanel(-8,26,1,16,22,1);
+    frontPanel(-6,26,1,12,20,trim);
+    frontPanel(-5,26,11,10,8,lit?22:26);
+    block(-11,26,0,22,8,3,39,37,36);
+    if (id % 2) {
+      for (let u=-30;u<30;u+=6) {
+        const color = u%12 ? roof[1] : 8;
+        plane(u,26,25,6,10,color);
+        frontPanel(u,36,21,6,4,color);
+      }
+    } else {
+      for (const u of [-27,14]) {
+        block(u,26,5,15,4,4,13,40,2);
+        for(let j=0;j<4;j++) flower(...project(u+4*j,29,11),j%2?9:19);
+      }
+    }
+    block(-34,-26,h-3,68,52,3,8,trim,2);
+    if (id === 0 || id === 2) {
+      // Tejado a dos aguas con tejas escalonadas y respiradero en el hastial.
+      for (let j=0; j<7; j++) {
+        const v=28-j*4, z=h+j*4;
+        block(-36,-v,z,72,v*2,4,roof[0],roof[1],roof[2]);
+        for(let u=-33+(j%2)*4;u<32;u+=8) frontPanel(u,v,z+1,4,2,roof[0]);
+      }
+      block(-37,-2,h+28,74,4,3,6,trim,2);
+      oval(36,18-h-10,5,5,trim);
+      oval(36,18-h-10,3,3,lit?22:25);
+      if (!id) chimney(-23,-h-41);
+    } else if (id === 1) {
+      // Azotea con pretil, tragaluz y macetas.
+      block(-35,-27,h,70,54,5,39,38,37);
+      plane(-31,-23,h+6,62,46,37);
+      block(-17,-12,h+6,33,21,5,27,25,24);
+      for (let u=-16;u<16;u+=8) plane(u,-12,h+12,2,21,8);
+      for (const u of [-26,16]) {
+        block(u,13,h+6,10,7,5,13,18,17);
+        for (let j=0;j<3;j++) flower(...project(u+j*4,17,h+13),j===1?19:8);
+      }
+    } else {
+      civicRoof(-36,-28,h,72,56,6,roof);
+      block(-19,-11,h+23,38,22,2,roof[0],roof[1],roof[2]);
+      chimney(12,-h-35);
+    }
+  },184,182,92,130);
+}
