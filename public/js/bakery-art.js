@@ -73,6 +73,7 @@ function bakingToolArt(i) {
   }
 }
 // Horno circular sobre un zócalo de sillares. La boca está orientada al patio.
+const ovenFace = (x, z) => project(27, -x, z);
 function stoneOven() {
   shadow(0, 2, 51, 17);
   block(-24, -24, 0, 48, 48, 15, 39, 38, 36);
@@ -86,6 +87,8 @@ function stoneOven() {
     for (let j = 1; j < 6; j++) line(j * 8 * d, 17 - 4 * j, j * 8 * d, 23 - 4 * j, 1);
   }
   block(-26, -26, 15, 52, 52, 4, 39, 37, 36);
+  g.save();
+  g.scale(-1, 1);
   block(1, -24, 33, 13, 14, 37, 4, 40, 2);
   for (let z = 39; z < 70; z += 6) {
     frontPanel(1, -10, z, 13, 1, 1);
@@ -93,6 +96,7 @@ function stoneOven() {
   }
   block(-1, -26, 69, 17, 18, 5, 39, 37, 36);
   plane(2, -23, 74, 11, 12, 0);
+  g.restore();
   for (let j = 0; j < 7; j++) {
     const r = [41, 40, 38, 35, 31, 25, 17][j],
       y = -19 - j * 5;
@@ -108,25 +112,23 @@ function stoneOven() {
   }
   oval(0, -52, 13, 5, 1);
   oval(0, -53, 12, 4, 6);
-  oval(0, -17, 23, 22, 1);
-  rect(-23, -17, 47, 16, 1);
+  // La boca y el fuego comparten el plano de la cara derecha del horno.
+  const arch = (angle, r) => ovenFace(R(cos(angle) * r), 34 + R(sin(angle) * r));
   for (let j = 0; j < 11; j++) {
-    const a = (PI * j) / 11,
-      b = a + PI / 11 - 0.045;
-    const pt = (angle, r) => [R(cos(angle) * r), -17 - R(sin(angle) * r)];
-    poly(j % 2 ? 38 : 39, ...pt(a, 16), ...pt(a, 22), ...pt(b, 22), ...pt(b, 16));
+    const a = (PI * j) / 11, b = (PI * (j + 1)) / 11;
+    poly(1, ...arch(a, 0), ...arch(a, 21), ...arch(b, 21));
+    poly(j % 2 ? 38 : 39, ...arch(a, 15), ...arch(a, 20), ...arch(b - 0.05, 20), ...arch(b - 0.05, 15));
   }
-  for (const x of [-22, 16]) for (const y of [-17, -10]) box(x, y, 7, 8, 38);
-  oval(0, -16, 15, 14, 0);
-  rect(-15, -16, 31, 13, 0);
-  oval(0, -9, 14, 6, 17);
-  box(-25, -4, 51, 6, 38);
-  rect(-23, -3, 46, 2, 39);
+  pane(...ovenFace(-21, 34), -1, 42, 14, 1);
+  pane(...ovenFace(-14, 34), -1, 28, 14, 0);
+  for (const x of [-20, 15])
+    for (const z of [34, 27]) pane(...ovenFace(x, z), -1, 6, 6, 38);
+  block(24, -23, 17, 7, 46, 4, 39, 37, 36);
   for (const [x, y] of [
     [-33, 2],
     [-26, 6],
     [-29, -1],
-    [31, 1],
+    [-19, 9],
   ]) {
     oval(x, y, 5, 5, 1);
     oval(x, y, 4, 4, 5);
@@ -189,15 +191,15 @@ function drawBakery(k) {
   if (oven) {
     const hot = t < stokedUntil,
       active = b?.stage === "baking" && b.left;
-    puff(18, -81, hot ? 6 : 3);
+    puff(-18, -81, hot ? 6 : 3);
     for (let j = -2; j <= 2; j++) {
-      const x = j * 5,
+      const [x, y] = ovenFace(j * 5, 22),
         h = R((hot ? 19 : active ? 14 : 9) - Math.abs(j) * 2 + sin(t * 11 + j * 4) * 3);
-      poly(19, x - 4, -5, x + R(2 * sin(t * 9 + j)), -6 - h, x + 4, -5);
-      oval(x, -7, 3, 2, 20);
-      oval(x, -7, 2, 1 + R(h / 5), 22);
+      poly(19, x - 4, y, x + R(2 * sin(t * 9 + j)), y - h, x + 4, y - 2);
+      oval(x, y - 2, 3, 2, 20);
+      oval(x, y - 2, 2, 1 + R(h / 5), 22);
     }
-    if (b?.stage === "baking" && !b.left) pastryArt(b.i, 0, -8);
+    if (b?.stage === "baking" && !b.left) pastryArt(b.i, ...ovenFace(0, 28));
     return { c, mark: 0 };
   }
   const mark = (k === "knead" ? -62 : -73) + R(sin(t * 3) * 2);

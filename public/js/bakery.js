@@ -50,12 +50,11 @@ function buildBakery() {
     for (const cell of o.cells) blocks[5][cell] = o;
   }
   const put = (k, x, y, w = 1, h = 1) => add(k, x, y, w, h, 5);
-  put("oven", 7, 7, 3, 3);
-  put("knead", 5, 11, 2, 2);
-  put("counter", 12, 7, 2, 2);
+  put("oven", 1, 12, 3, 3);
+  put("knead", 6, 10, 2, 2);
+  put("counter", 10, 7, 2, 2);
   put("well", 10, 13);
-  put("table", 3, 13, 2, 1);
-  put("oak", 2, 12);
+  put("table", 6, 7, 2, 1);
   put("lamp", 13, 12);
   put("bush", 14, 10);
   put("pine", 15, 6);
@@ -64,11 +63,11 @@ function bakeryPath(x, y) {
   return (
     (y === 5 && x >= 4 && x <= 13) ||
     (x === 7 && y === 4) ||
-    (x === 4 && y >= 5 && y <= 12) ||
-    (x === 11 && y >= 5 && y <= 10) ||
-    (y === 10 && x >= 4) ||
-    (x === 8 && y >= 10 && y <= 13) ||
-    (y === 13 && x >= 5 && x <= 9) ||
+    (x === 4 && y >= 5 && y <= 13) ||
+    (x === 12 && y >= 5 && y <= 9) ||
+    (y === 9 && x >= 4) ||
+    (x === 9 && y >= 5 && y <= 13) ||
+    (y === 13 && x >= 4 && x <= 9) ||
     (x >= millDrive && x <= millDrive + 1 && y >= 10)
   );
 }

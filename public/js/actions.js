@@ -72,7 +72,7 @@ function walk(x, y, o, order) {
     targets = o.k === "sell" ? [[5, 10]] : [[o.x, 6]];
     dist = 0;
   }
-  if (o?.k === "truck" || o?.k === "windmill") {
+  if (o?.k === "truck" || o?.k === "windmill" || o?.k === "oven") {
     targets = o.k === "truck" ? [truckDoor(o)] : [[o.x + 2, o.y]];
     dist = 0;
   }

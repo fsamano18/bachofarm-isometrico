@@ -324,8 +324,10 @@ test("Las estaciones de la panadería son accesibles y no se solapan con otros o
   run("started=true; setupWorld()");
   assert.ok(run("bakeryMap.every(o=>o.cells.every(c=>area()[c]===o))"));
   assert.ok(run("free(S.x,S.y)"));
-  for(const k of ["knead","oven","counter","house","cafe","shed","well","truck"]) {
+  assert.ok(run("free(8,8) && free(9,9)"));
+  for(const k of ["knead","oven","counter","table","house","cafe","shed","well","truck"]) {
     run(`{ const o=exterior().find(o=>o.k==="${k}"); walk(o.x,o.y,o); }`);
+    if (k==="oven") assert.equal(run("selection.destination.join()"),"4,13");
     assert.equal(run("pending.o.k"),k);
     run("if(path.length) [S.x,S.y]=path.at(-1);pending=null");
   }
