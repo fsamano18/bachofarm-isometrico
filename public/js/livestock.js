@@ -18,14 +18,15 @@ const ranchTips = [
 const penTiles = new Map();
 function buildRanch() {
   for (const o of outside) {
-    if (["table", "lamp", "pond", "cafe", "bee"].includes(o.k)) continue;
-    if (["pine", "oak"].includes(o.k) &&
-        ((o.y === 16 && o.x <= 7) || (o.x >= 12 && o.y <= 5) || (o.x === 16 && o.y === 12))) continue;
+    if (["table", "lamp", "pond"].includes(o.k)) continue;
+    if (["pine", "oak"].includes(o.k) && o.x >= 12 && o.y <= 5) continue;
     if (o.k === "bush" && o.x === 12 && o.y === 3) continue;
     ranchMap.push(o);
     for (const cell of o.cells) blocks[3][cell] = o;
   }
-  add("cafe", 1, 6, 3, 3, 3);
+  add("pine", 13, 16, 1, 1, 3);
+  add("oak", 16, 15, 1, 1, 3);
+  add("pine", 15, 16, 1, 1, 3);
   add("bee", 13, 3, 1, 1, 3);
   add("bee", 14, 2, 1, 1, 3);
   add("well", 6, 7, 1, 1, 3);

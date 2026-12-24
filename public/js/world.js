@@ -15,16 +15,12 @@ function add(k, x, y, w = 1, h = 1, room = false) {
 function setupWorld() {
   add("house", 4, 2, 4, 2);
   add("shed", 10, 3, 2, 2);
-  add("cafe", 13, 11, 2, 2);
-  add("pond", 1, 6, 3, 3);
+  add("cafe", 1, 6, 3, 3);
+  add("pond", 12, 11, 3, 3);
   add("truck", 1, 14, 2, 2);
   for (let a of [
-    ["bee", 3, 4],
-    ["bee", 2, 4],
     ["lamp", 7, 6],
-    ["lamp", 14, 8],
-    ["lamp", 4, 14],
-    ["table", 12, 6, 2, 1],
+    ["table", 12, 7, 2, 1],
     ["rock", 2, 11],
     ["bush", 15, 13],
     ["bush", 3, 12],
@@ -50,13 +46,7 @@ function setupWorld() {
     [16, 3],
     [15, 5],
     [1, 12],
-    [5, 16],
-    [7, 16],
-    [13, 16],
-    [16, 15],
     [16, 7],
-    [16, 12],
-    [15, 16],
   ])
     add((x + y) % 3 && x !== 7 && x !== 16 ? "pine" : "oak", x, y);
   for (let [k, x, y, w = 1, h = 1] of [

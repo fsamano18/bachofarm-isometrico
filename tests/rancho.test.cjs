@@ -71,7 +71,7 @@ test("Las rutas del rancho cruzan las puertas y terminan dentro de cada corral",
   }
   run("started = true; setupWorld()");
   assert.equal(run("ranchMap.some(o => o.k === 'pond')"), false);
-  assert.equal(run("blocks[0][[2,7]].k"), "pond");
+  assert.equal(run("blocks[0][[2,7]].k"), "cafe");
   assert.equal(run("blocks[3][[2,7]].k"), "cafe");
   assert.equal(run("can(11,9,11,8) || can(8,14,7,14) || can(8,14,7,13)"), false);
   for (const i of [0, 1, 2]) {
@@ -95,6 +95,19 @@ test("Las rutas del rancho cruzan las puertas y terminan dentro de cada corral",
   assert.equal(run("pending.o.k"), "well");
   run("walk(2,7)");
   assert.equal(run("path.at(-1).join()"), "4,7");
+
+  run("ranching=false; S=initialState(false); walk(2,7)");
+  assert.equal(run("path.at(-1).join()"), "4,7");
+  run("walk(13,12)");
+  assert.equal(run("pending.o.k"), "pond");
+  assert.equal(run("pending.o.cells.length"), 9);
+  run("S.soil['12,7'] = {i:1, s:2, wet:true}; S.soil['12,11'] = {i:2, s:3, wet:true}; relocatePlots(S.soil)");
+  assert.equal(run("Object.keys(S.soil).length"), 30);
+  assert.ok(run("Object.keys(S.soil).every(cell => !blocks[0][cell])"));
+  assert.equal(run("Object.values(S.soil).filter(plot => plot.wet).length"), 2);
+  assert.ok(run("outside.every(o => o.k !== 'bee')"));
+  assert.equal(run("blocks[0][[12,7]].y"), run("blocks[0][[10,7]].y"));
+  assert.ok(run("[[5,16],[7,16],[13,16],[16,15],[16,12],[15,16],[14,8],[4,14]].every(c => free(...c))"));
 });
 
 test("Cada tramo de cerca se ordena por su base, antes del camino exterior", () => {

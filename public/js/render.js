@@ -125,8 +125,8 @@ function drawObj(o, x, y) {
   } else if (k === "house" || k === "shed" || k === "cafe") {
     const base = building(k, lit, k === "house" && sequence === "iris");
     // Cambiar de eje isométrico también orienta la máscara de toque.
-    c = k === "cafe" && ranching
-      ? sprite("comedor-rancho-" + lit, () => stamp(base, 0, 0, true), base.width, base.height, base.ox, base.oy)
+    c = k === "cafe"
+      ? sprite("comedor-centro-" + lit, () => stamp(base, 0, 0, true), base.width, base.height, base.ox, base.oy)
       : base;
     stamp(c, 0, 0);
     if (k === "house") {
@@ -140,7 +140,7 @@ function drawObj(o, x, y) {
       }
     }
     if (k === "cafe") {
-      puff(ranching ? 1 : -1, -94);
+      puff(1, -94);
       mark = -94;
     }
   } else if (k === "pond") water();
@@ -364,7 +364,7 @@ function render() {
       let light = {
         lamp: [0, -25],
         house: [-46, -50],
-        cafe: [ranching ? 33 : -33, -37],
+        cafe: [33, -37],
         shed: [15, -28],
         fire: [9, -12],
         floorlamp: [0, -34],

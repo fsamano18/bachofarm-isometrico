@@ -74,12 +74,33 @@ function save() {
     }
   }
 }
+// Conserva las parcelas de partidas anteriores si cambió la distribución de la granja.
+function relocatePlots(soil) {
+  for (const [cell, plot] of Object.entries(soil)) {
+    if (!blocks[0][cell]) continue;
+    const [x, y] = cell.split(",").map(Number);
+    let nearest, distance = Infinity;
+    for (let i = 1; i <= 16; i++) for (let j = 1; j <= 16; j++) {
+      if (blocks[0][[i,j]] || road(i,j) || soil[[i,j]]) continue;
+      const d = Math.abs(i - x) + Math.abs(j - y);
+      if (d < distance) {
+        distance = d;
+        nearest = [i,j];
+      }
+    }
+    if (nearest) {
+      soil[nearest] = plot;
+      delete soil[cell];
+    }
+  }
+}
 function chooseRole(ranch) {
   if (started) return;
   const muted = S.mute;
   ranching = ranch;
   key = ranch ? ranchKey : farmKey;
   S = slots[+ranch] || initialState(ranch);
+  if (!ranch) relocatePlots(S.soil);
   if (onFarm() && !free(S.x, S.y)) {
     S.x = 8;
     S.y = 10;

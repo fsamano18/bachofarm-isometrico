@@ -577,7 +577,6 @@ function water() {
   stamp(prop("rock", false), -24, -12);
   for (let j = 0; j < 3; j++) {
     fence(-40 + 20 * j, -10 - 10 * j, -1);
-    fence(j * 20, -30 + j * 10, 1);
   }
   seed = prev;
 }
