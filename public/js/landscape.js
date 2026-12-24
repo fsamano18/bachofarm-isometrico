@@ -589,30 +589,11 @@ function ground(room) {
         roomFloor();
         return;
       }
-      for (let x = -320; x < 320; x++) {
-        let y = 160 - abs(floor(x / 2)),
-          h = R(21 + 17 * cos(x / 210) + 3 * sin(x * 0.08) + rand(4));
-        rect(x, y, 1, h, 1);
-        rect(x, y, 1, h - 3, x < 0 ? 3 : 2);
-        rect(x, y, 1, R(h * 0.65) + rand(5), x < 0 ? 40 : 3);
-        rect(x, y, 1, 10 + rand(7), x < 0 ? 41 : 40);
-        for (let j = 0; j < 4; j++) rect(x, y + 5 + rand(h - 7), rand(3) + 1, 2, [2, 3, 41][rand(3)]);
-        rect(x, y, 1, 6 + rand(6), 10);
-        rect(x, y, 1, 4 + rand(5), 12);
-        rect(x, y, 1, rand(5) + 2, 14);
-      }
       for (let i = 1; i <= 16; i++)
         for (let j = 1; j <= 16; j++) {
           let [x, y] = iso(i - 8.5, j - 8.5);
           const path = baking ? bakeryPath(i,j) : milling ? millPath(i,j) : road(i,j);
           stamp(tile(path ? "path" : "grass", rand(23)), x, y);
-        }
-      const ramp = workshop() ? millDrive : 1;
-      for (let j = 17; j <= 19; j++)
-        for (let i = ramp; i <= ramp + 1; i++) {
-          let [x, y] = iso(i - 8.5, j - 8.5);
-          for (let k = 7; k > 0; k--) gem(x, y + k, 20, 10, k > 4 ? 2 : 40);
-          stamp(tile("path", i + j), x, y);
         }
       for (let j = 0; j < 16; j++) {
         fence(-300 + j * 20, -10 - j * 10, -1);

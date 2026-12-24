@@ -390,6 +390,7 @@ $("skip").onclick = () => {
   }
 };
 function reset() {
+  manualZoom = false;
   panX = panY = 0;
   if (S.city) {
     zoom = innerHeight < 500 ? 0.88 : 0.94;

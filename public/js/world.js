@@ -98,6 +98,7 @@ let W,
   H,
   scale,
   zoom = 1,
+  manualZoom = false,
   panX = 0,
   panY = 0,
   cx,
@@ -112,7 +113,7 @@ function resize() {
     : min(innerWidth / 760, innerHeight / (innerHeight < 500 ? 694 : 622));
   if (portrait) scale = innerWidth / (started ? 635 : 745);
   if (!started) zoom = S.inside ? 1.45 : S.market ? 0.9 : 1;
-  else if (!sequence) reset();
+  else if (!sequence && !manualZoom) reset();
   C.width = W = R(innerWidth / scale);
   C.height = H = R(innerHeight / scale);
   g = ctx(C);

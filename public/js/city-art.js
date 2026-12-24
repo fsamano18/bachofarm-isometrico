@@ -2,13 +2,6 @@
 function cityGround() {
   g.save();
   g.translate(0, -160);
-  block(0, 0, -21, 320, 320, 21, 37, 37, 36);
-  for (let j = 0; j < 320; j += 16) {
-    frontPanel(j, 320, -19, 15, 8, 38);
-    pane(304 - j, 180 + j / 2, -1, 15, 8, 37);
-    frontPanel(j, 320, -9, 15, 6, 39);
-    pane(304 - j, 169 + j / 2, -1, 15, 6, 38);
-  }
   for (let v = 0; v < 320; v += 8)
     for (let u = 0; u < 320; u += 10) {
       const road = v >= 240;
@@ -61,11 +54,6 @@ function cityGround() {
     ][i];
     for (let n = 0; n < 15; n++)
       if (digit & (1 << (14 - n))) rect(x - 3 + (n % 3) * 2, y - 5 + floor(n / 3) * 2, 2, 2, 8);
-  }
-  block(12, 320, -6, 56, 60, 6, 29, 37, 36);
-  for (let j = 0; j < 3; j++) {
-    for (const u of [13, 65]) plane(u, 320 + j * 20, 0, 2, 20, 8);
-    plane(39, 325 + j * 20, 0, 2, 10, 6);
   }
   g.restore();
 }

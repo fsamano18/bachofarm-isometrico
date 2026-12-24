@@ -237,7 +237,7 @@ function render() {
     scenic();
     return;
   }
-  sky();
+  if (S.inside) sky();
   hits = [];
   cropHits.length = 0;
   let room = S.inside,
@@ -262,7 +262,8 @@ function render() {
     let [a, b] = iso(x, y);
     queue.push([x + y + bias, () => fn(a, b)]);
   }
-  oval(room ? 25 : 15, base + (room ? 102 : 162), room ? 138 : 237, room ? 24 : 38, "#31545c26");
+  if (room) oval(25, base + 102, 138, 24, "#31545c26");
+  else countryside(z);
   stamp(ground(room), 0, base);
   if (room) {
     stamp(walls(night()), 0, 90);

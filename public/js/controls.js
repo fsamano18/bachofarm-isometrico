@@ -82,6 +82,7 @@ function bounds() {
 }
 function magnify(n, x = innerWidth / 2, y = innerHeight * 0.48) {
   if (!started || sequence || mode) return;
+  manualZoom = true;
   let old = zoom;
   zoom = limit(zoom * n, 0.6, 4);
   panX += ((x / innerWidth) * W - W / 2 - panX) * (1 - zoom / old);

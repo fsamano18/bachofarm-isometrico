@@ -550,3 +550,22 @@ test("La bodega incorpora el antiguo depósito una sola vez al cargar", () => {
   run("save();S=readSave(key)");
   assert.deepEqual(state().stock, [3,4,5]);
 });
+
+test("Los caminos exteriores son decorativos en los cuatro roles, mercado y ciudad", () => {
+  const {run} = citySimulation();
+  run(readFileSync(join(__dirname, "../public/js/countryside.js"), "utf8"));
+  for (let i = 0; i < 4; i++) {
+    run(`ranching=${i===1}; milling=${i===2}; baking=${i===3}; S=newGame(${i})`);
+    for (const scene of ["home", "market", "city"]) {
+      run(`S.market=${scene==="market"}; S.city=${scene==="city"}; path=[]; pending=null`);
+      const drive = scene === "city" ? 2 : scene === "home" && i >= 2 ? 14 : 1;
+      assert.ok(run(`countryRoad(${drive},17,${drive}) && countryRoad(17,9,${drive})`));
+      for (const [x,y] of [[drive,17],[17,9],[0,8],[8,0]]) {
+        assert.equal(run(`free(${x},${y})`), false);
+        run(`walk(${x},${y})`);
+        assert.equal(run("path.length"), 0);
+        assert.equal(run("pending"), null);
+      }
+    }
+  }
+});

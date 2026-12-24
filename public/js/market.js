@@ -73,13 +73,6 @@ function marketMap() {
 function paving() {
   g.save();
   g.translate(0, -160);
-  block(0, 0, -19, 320, 320, 19, 38, 37, 36);
-  for (let i = 0; i < 320; i += 20) {
-    for (let z of [-18, -10]) {
-      frontPanel(i, 320, z, 19, 7, z === -18 ? 36 : 38);
-      pane(320 - i - 20, R((340 + i) / 2) - z - 7, -1, 19, 7, z === -18 ? 36 : 37);
-    }
-  }
   block(0, 0, -5, 320, 320, 5, 38, 39, 37);
   for (let v = 0; v < 320; v += 8)
     for (let u = v % 16 === 0 ? 0 : -8; u < 320; u += 16) {
@@ -121,7 +114,6 @@ function paving() {
     gem(x, 179 + y, 11, 6, 8);
     gem(x, 179 + y, 7, 4, 21);
   }
-  for (let j = 0; j < 3; j++) block(0, 320 + j * 20, -7, 40, 20, 7, 39, 38, 37);
   for (let o of plaza) {
     let [x, y] = iso(o.x - 0.5, o.y - 0.5);
     if (stalls[o.k]) {
