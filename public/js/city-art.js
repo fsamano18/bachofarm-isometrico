@@ -40,6 +40,10 @@ function cityGround() {
       gem(x, y, 11, 6, 24);
       gem(x, y, 8, 4, 22);
     }
+  parkingSurface();
+  g.restore();
+}
+function parkingSurface() {
   // Cajones de tres por cuatro casillas. El acceso coincide con el eje del primero.
   block(0, 236, 0, 320, 4, 2, 8, 38, 37);
   for (let i = 0; i <= parkingBays.length; i++) plane(9 + i * 60, 240, 1, 2, 78, 8);
@@ -55,7 +59,6 @@ function cityGround() {
     for (let n = 0; n < 15; n++)
       if (digit & (1 << (14 - n))) rect(x - 3 + (n % 3) * 2, y - 5 + floor(n / 3) * 2, 2, 2, 8);
   }
-  g.restore();
 }
 function cityShadows() {
   for (const o of city) {
@@ -205,6 +208,11 @@ const cityOutskirts = [
   [2,-2.5,3], [6.5,-2.5,4], [11,-2.5,0], [15.5,-2.5,1],
   [-2.5,20,4], [20,-2.5,2],
   [6.5,22.5,2], [11,22.5,0], [15.5,22.5,4], [20,22.5,3],
+  // Segunda manzana, con dos interrupciones para las vías de salida.
+  [-9,0,2], [-9,4.5,4], [-9,9,3], [-9,13.5,0], [-9,18,1], [-9,22.5,2],
+  [0,-9,1], [4.5,-9,0], [9,-9,2], [13.5,-9,4], [18,-9,3], [22.5,-9,0],
+  [6.5,29,1], [11,29,3], [15.5,29,2], [20,29,0], [24.5,29,4],
+  [29,1,4], [29,5.5,1], [29,13.5,3], [29,18,0], [29,22.5,1], [29,27,2],
   [22.5,2,0], [22.5,6,3], [22.5,13.5,1], [22.5,18,2],
 ].sort(([a,b],[c,d]) => a+b-c-d);
 

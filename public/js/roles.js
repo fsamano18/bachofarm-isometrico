@@ -167,7 +167,7 @@ function chooseRole(i) {
   key = [farmKey, ranchKey, millKey, bakeryKey][i];
   S = slots[i] || newGame(i);
   if (!workshop() && !ranching) relocatePlots(S.soil);
-  if (S.city && !free(S.x,S.y)) {
+  if ((S.city || S.market) && !free(S.x,S.y)) {
     [S.x,S.y]=truckDoor(parkedTruck());
   } else if (onFarm() && !free(S.x, S.y)) {
     S.x = 8;

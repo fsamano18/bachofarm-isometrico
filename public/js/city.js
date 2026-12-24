@@ -2,10 +2,14 @@
 // La ciudad es un destino común. El inventario y el reloj siguen siendo del viajero.
 const city = [];
 const parkingBays = Array.from({ length: 5 }, (_, i) => ({ x: 2.5 + 3 * i, y: 14.5 }));
-function buildCity() {
-  const put = (k, x, y, w = 1, h = 1) => add(k, x, y, w, h, 6);
+function placeParking(put) {
   const spot = parkingBays[0];
   put("truck", spot.x - 0.5, spot.y - 0.5, 2, 2);
+  put("parking", 1, 12);
+}
+function buildCity() {
+  const put = (k, x, y, w = 1, h = 1) => add(k, x, y, w, h, 6);
+  placeParking(put);
   put("townHall", 2, 5, 5, 4);
   put("tavern", 10, 2, 4, 4);
   put("fountain", 9, 8, 3, 3);
@@ -13,7 +17,6 @@ function buildCity() {
   put("bench", 12, 11, 2);
   put("table", 13, 7, 2);
   put("table", 14, 9, 2);
-  put("parking", 1, 12);
   for (const [k, cells] of [
     [
       "oak",

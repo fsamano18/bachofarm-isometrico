@@ -420,7 +420,7 @@ function millPickup(door, driver, light, brake, wheel) {
     }
   }, 104, 90, 52, 62);
 }
-const usesDiagonalTruck = () => S.city || onFarm();
+const usesDiagonalTruck = () => S.city || S.market || onFarm();
 function pickup(door, driver, light, brake, wheel, side = false) {
   if (!side && usesDiagonalTruck()) return millPickup(door, driver, light, brake, wheel);
   return sprite(

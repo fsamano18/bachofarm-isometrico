@@ -295,7 +295,7 @@ test("El molinero puede llegar a cada estación y a los servicios compartidos", 
   run('const screenX = k => { const o = millMap.find(o=>o.k===k); return o.x-o.y }; var min=Math.min');
   assert.ok(run('screenX("windmill") < screenX("cafe")'));
   assert.equal(run("[S.x,S.y].join()"),"16,16");
-  assert.equal(run("tripTarget='market'; arrive(); [S.x,S.y].join()"),"3,15");
+  assert.equal(run("tripTarget='market'; arrive(); [S.x,S.y].join()"),"4,15");
   assert.equal(run("tripTarget='home'; arrive(); [S.x,S.y].join()"),"16,16");
 });
 
@@ -558,7 +558,7 @@ test("Los caminos exteriores son decorativos en los cuatro roles, mercado y ciud
     run(`ranching=${i===1}; milling=${i===2}; baking=${i===3}; S=newGame(${i})`);
     for (const scene of ["home", "market", "city"]) {
       run(`S.market=${scene==="market"}; S.city=${scene==="city"}; path=[]; pending=null`);
-      const drive = scene === "city" ? 2 : scene === "home" && i >= 2 ? 14 : 1;
+      const drive = scene !== "home" ? 2 : i >= 2 ? 14 : 1;
       assert.ok(run(`countryRoad(${drive},17,${drive}) && countryRoad(17,9,${drive})`));
       for (const [x,y] of [[drive,17],[17,9],[0,8],[8,0]]) {
         assert.equal(run(`free(${x},${y})`), false);
@@ -567,5 +567,37 @@ test("Los caminos exteriores son decorativos en los cuatro roles, mercado y ciud
         assert.equal(run("pending"), null);
       }
     }
+  }
+});
+
+test("El mercado reserva cinco cajones y mantiene accesibles la camioneta y los puestos", () => {
+  const {run} = citySimulation();
+  run('tripTarget="market"; arrive()');
+  assert.equal(run("parkingBays.length"), 5);
+  assert.ok(run("plaza.every(o=>o.cells.every(c=>area()[c]===o))"));
+  assert.ok(run("parkingBays.every(({x,y},i)=>[-.5,.5].every(a=>[-.5,.5].every(b=>i ? free(x+a,y+b) : area()[[x+a,y+b]]===parkedTruck())))"));
+  for (const k of ["parking", "sell", "goods", "buy", "truck"]) {
+    run(`{const o=plaza.find(obj=>obj.k==="${k}"); walk(o.x,o.y,o)}`);
+    assert.equal(run("pending?.o.k"), k);
+    run("if(path.length) [S.x,S.y]=path.at(-1); pending=null");
+  }
+});
+
+test("Los peatones cambian de dirección y caminan por casillas libres sin bloquear al jugador", () => {
+  const {run} = citySimulation();
+  run(readFileSync(join(__dirname, "../public/js/pedestrians.js"), "utf8"));
+  for (const place of ["market", "city"]) {
+    run(`tripTarget="${place}"; arrive()`);
+    assert.ok(run(`pedestrianRoutes.${place}.every((route,id) => {
+      const directions = new Set();
+      const steps = new Set();
+      for (let time=0; time<30; time+=0.1) {
+        const {x,y,back,step} = pedestrianPose(route,id,time);
+        if (!free(Math.round(x),Math.round(y))) throw Error(currentPlace()+" · recorrido "+id+" en "+x+","+y);
+        directions.add(back);
+        steps.add(step);
+      }
+      return directions.size===2 && steps.size===3;
+    })`));
   }
 });

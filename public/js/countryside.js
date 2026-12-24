@@ -16,7 +16,7 @@ function fieldNoise(x, y) {
 }
 
 function riverBank(x) {
-  return -99 + R(33 * sin(x / 143) + 16 * cos(x / 67) + 3 * sin(x / 19));
+  return (S.city || S.market ? -205 : -99) + R(33 * sin(x / 143) + 16 * cos(x / 67) + 3 * sin(x / 19));
 }
 
 function paintCountryside(left, top, drive) {
@@ -29,12 +29,12 @@ function paintCountryside(left, top, drive) {
       const i = y / 20 + x / 40,
         j = y / 20 - x / 40;
       const n = fieldNoise(x, y);
-      const district = (S.market || S.city) && i >= -5 && j >= -5 && i <= 26 && j <= 26;
+      const district = (S.market || S.city) && i >= -12 && j >= -12 && i <= 32 && j <= 32;
       const path = countryRoad(i, j, drive);
       stamp(tile(path ? "path" : "grass", n % 23), x, y);
       if (path || (i >= 1 && i <= 16 && j >= 1 && j <= 16)) continue;
 
-      if (district && (i < 1 || j < 1 || i >= 18 || j >= 18)) continue;
+      if (district) continue;
 
       const u = x + ((n >>> 8) % 13) - 6,
         v = y + ((n >>> 16) % 7) - 3;
@@ -51,7 +51,7 @@ function paintCountryside(left, top, drive) {
       } else if (n % 29 === 0) shrubs.push([u, v, "rock", 0]);
     }
   }
-  if (top < -40 && bottom > -220) {
+  if (top < -40 && bottom > -320) {
     for (let x = left; x < right; x++) {
       const y = riverBank(x),
         h = 36 + R(7 * cos(x / 49));
@@ -75,7 +75,7 @@ function paintCountryside(left, top, drive) {
 }
 
 function countryside(z) {
-  const drive = S.city ? 2 : S.market || !workshop() ? 1 : millDrive;
+  const drive = S.city || S.market ? 2 : workshop() ? millDrive : 1;
   const left = -cx / z,
     top = 170 - cy / z;
   const oldSeed = seed;

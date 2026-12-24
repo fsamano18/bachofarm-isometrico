@@ -325,6 +325,7 @@ function render() {
     gem(x, y, 20, 10, "#ffffb966");
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
   }
+  if (S.market || S.city) walkingVisitors(layer);
   for (let o of room ? inside : streetMap()) {
     if (o.k === "coop" || o.k === "pasture") {
       penLayers(o, layer);
