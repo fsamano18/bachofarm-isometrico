@@ -252,4 +252,10 @@ test("El molinero puede llegar a cada estación y a los servicios compartidos", 
     assert.equal(run("pending.o.k"),k);
     run("if(path.length) [S.x,S.y]=path.at(-1);pending=null");
   }
+  assert.equal(run('millMap.some(o=>o.k==="wheat")'),false);
+  run('const screenX = k => { const o = millMap.find(o=>o.k===k); return o.x-o.y }; var min=Math.min');
+  assert.ok(run('screenX("windmill") < screenX("cafe")'));
+  assert.equal(run("[S.x,S.y].join()"),"16,15");
+  assert.equal(run("arrive(); [S.x,S.y].join()"),"3,15");
+  assert.equal(run("arrive(); [S.x,S.y].join()"),"16,15");
 });

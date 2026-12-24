@@ -528,8 +528,9 @@ function ground(room) {
           const path = milling ? millPath(i,j) : road(i,j);
           stamp(tile(path ? "path" : "grass", rand(23)), x, y);
         }
+      const ramp = milling ? millDrive : 1;
       for (let j = 17; j <= 19; j++)
-        for (let i = 1; i <= 2; i++) {
+        for (let i = ramp; i <= ramp + 1; i++) {
           let [x, y] = iso(i - 8.5, j - 8.5);
           for (let k = 7; k > 0; k--) gem(x, y + k, 20, 10, k > 4 ? 2 : 40);
           stamp(tile("path", i + j), x, y);

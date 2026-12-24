@@ -16,40 +16,41 @@ const recipes = [
 function newMill() {
   return { inputs: [6, 4, 4, 3], batch: null };
 }
+// Acceso inferior del molino, en el borde y = 16.
+const millDrive = 14;
 function millPath(x, y) {
   return (
     y === 9 ||
     (x === 7 && y >= 4 && y <= 9) ||
-    (x === 11 && y >= 5 && y <= 9) ||
+    (x === 4 && y >= 7 && y <= 13) ||
+    (y === 13 && x >= 4 && x <= millDrive) ||
+    (x === 9 && y >= 9 && y <= 13) ||
+    (x === 12 && y >= 5 && y <= 9) ||
     (y === 5 && x >= 7 && x <= 13) ||
-    (x === 8 && y >= 9 && y <= 12) ||
-    (y === 10 && x >= 6 && x <= 11) ||
-    (x <= 2 && y >= 9) ||
-    (x === 3 && y >= 13)
+    (x >= millDrive && x <= millDrive+1 && y >= 13)
   );
 }
 function buildMill() {
   for (const o of outside) {
-    if (!["house", "cafe", "truck", "pine", "oak", "rock", "bush"].includes(o.k)) continue;
-    if (o.k === "bush" && [4, 9, 12].includes(o.x)) continue;
+    if (!["house", "cafe", "pine", "oak"].includes(o.k) || o.y >= 10) continue;
     millMap.push(o);
     for (const cell of o.cells) blocks[4][cell] = o;
   }
   const put = (k, x, y, w = 1, h = 1) => add(k, x, y, w, h, 4);
   put("shed", 12, 3, 2, 2);
-  put("windmill", 8, 6, 3, 3);
-  put("hopper", 5, 7, 2, 2);
-  put("mixer", 13, 7, 2, 2);
-  put("packing", 10, 11, 2, 2);
-  put("well", 6, 11);
-  put("lamp", 4, 10);
-  put("lamp", 12, 10);
+  put("windmill", 1, 12, 3, 3);
+  put("hopper", 6, 11, 2, 2);
+  put("mixer", 10, 6, 2, 2);
+  put("packing", 11, 11, 2, 2);
+  put("truck", millDrive, 14, 2, 2);
+  put("well", 6, 7);
+  put("lamp", 5, 10);
+  put("lamp", 13, 8);
+  put("table", 14, 6, 2, 1);
   put("pine", 16, 12);
-  put("oak", 14, 16);
-  put("bush", 7, 15);
-  put("bush", 12, 14);
-  put("wheat", 4, 13, 3, 2);
-  put("wheat", 13, 11, 2, 3);
+  put("oak", 7, 16);
+  put("pine", 9, 16);
+  for (const [x, y] of [[1,10],[4,5],[8,2],[9,7],[15,11],[5,15],[12,15],[3,15]]) put("bush", x, y);
 }
 function canMill(i) {
   return !S.mill.batch && S.e >= 10 && recipes[i].need.every((n, j) => S.mill.inputs[j] >= n);

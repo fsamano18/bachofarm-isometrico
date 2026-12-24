@@ -55,7 +55,7 @@ function click(x, y) {
     let { o, x, y, c, mark } = hits[l],
       a = R(u - x),
       b = R(v - y);
-    if (o.k === "windmill" && hypot(a+9, b+66) < 49) {
+    if (o.k === "windmill" && hypot(a-9, b+66) < 49) {
       walk(o.x, o.y, o);
       return;
     }

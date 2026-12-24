@@ -207,10 +207,15 @@ function workbench(k) {
 }
 let rotor = 0;
 function drawMillStation(k, lit) {
-  const c = k === "windmill" ? tower(lit) : workbench(k);
+  const c = k === "windmill"
+    ? sprite("tower-inward"+lit, () => stamp(tower(lit),0,0,true),140,160,70,130)
+    : workbench(k);
   stamp(c, 0, 0);
   if (k === "windmill") {
+    g.save();
+    g.scale(-1,1);
     sails(-9, -66, 54, rotor);
+    g.restore();
     if (t < tuneUntil) for (let i = 0; i < 4; i++) star(20 + i * 5, -30 - R((t * 42 + i * 9) % 28), 22, 3);
     return { c, mark: 0 };
   }
@@ -241,22 +246,11 @@ function drawMillStation(k, lit) {
 function drawMillProgress() {
   const batch = S.mill.batch;
   if (!batch) return;
-  const [x, y] = iso(9, 7);
+  const mill = millMap.find(o => o.k === "windmill");
+  const [x, y] = iso(mill.x, mill.y);
   const recipe = recipes[batch.i];
   box(x - 44, y - 146, 88, 24, 1);
   label(batch.left ? Math.ceil(batch.left) + " s" : "¡Empaca!", x, y - 133, 12, 8);
   rect(x - 39, y - 130, 78, 5, 2);
   rect(x - 39, y - 130, R(78 * (1 - batch.left / recipe.time)), 5, 22);
-}
-function millFields(layer) {
-  for (const [x, y, n] of [
-    [3.5, 14.5, 3],
-    [12.5, 13.5, 2],
-  ]) {
-    for (let i = 0; i < n; i++) layer(x + i, y, (a, b) => fence(a, b, 1), 0.5);
-    layer(x + n, y, (a, b) => box(a - 2, b - 14, 5, 16, 6));
-  }
-  for (const o of millMap)
-    if (o.k === "wheat")
-      for (const [x, y] of o.cells) layer(x, y, (u, v) => stamp(plant(0, 3, 12, R(sin(t * 2 + x + y))), u, v));
 }

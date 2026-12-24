@@ -298,12 +298,11 @@ function render() {
         });
     }
     for (let i = 0; i < 16; i++) {
-      if (i > 1) layer(i + 0.5, 16.5, (x, y) => fence(x, y, 1), 0.5);
+      if (milling ? i < millDrive - 1 || i > millDrive : i > 1) layer(i + 0.5, 16.5, (x, y) => fence(x, y, 1), 0.5);
       if (i !== 8 && i !== 9) layer(16.5, i + 0.5, (x, y) => fence(x, y, -1), 0.5);
     }
     if (!ranching && !milling) for (let h of hens) layer(h.x, h.y, (x, y) => chicken(x, y, h.d));
   }
-  if (milling && onFarm()) millFields(layer);
   // El destino se dibuja sobre el suelo, antes de los personajes de cualquier escena.
   if (selection && !selection.cells) drawSelection();
   if (!selection && hover && started && !sequence && !mode && (hover[0] !== px || hover[1] !== py)) {
@@ -312,7 +311,6 @@ function render() {
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
   }
   for (let o of room ? inside : S.market ? plaza : exterior()) {
-    if (o.k === "wheat") continue;
     if (o.k === "coop" || o.k === "pasture") {
       penLayers(o, layer);
     }
@@ -332,8 +330,10 @@ function render() {
           step = walking ? R(sin(t * 21)) : 0;
         if (sequence === "trip") {
           let a = elapsed < 1 ? elapsed / 0.54 : 1 - limit((elapsed - 10.6) / 0.6, 0, 1);
-          x += (-260 - x) * a;
-          y += (145 - y) * a;
+          const truck = parkedTruck();
+          const [tx, ty] = iso(truck.x, truck.y);
+          x += (tx - x) * a;
+          y += (ty - 15 - y) * a;
           step = R(sin(t * 21));
         }
         shadow(x, y, 8, 3);

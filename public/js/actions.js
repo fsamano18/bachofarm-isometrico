@@ -72,7 +72,10 @@ function walk(x, y, o, order) {
     targets = o.k === "sell" ? [[5, 10]] : [[o.x, 6]];
     dist = 0;
   }
-  if (o && o.k === "truck") (targets = [[3, 15]]), (dist = 0);
+  if (o?.k === "truck" || o?.k === "windmill") {
+    targets = o.k === "truck" ? [truckDoor(o)] : [[o.x + 2, o.y]];
+    dist = 0;
+  }
   let queue = [[S.x, S.y, []]],
     seen = new Set([[S.x, S.y].join()]);
   for (let [a, b, p] of queue) {
@@ -214,9 +217,6 @@ function interact(x, y, o, k = tool, order) {
       case "truck":
         startSequence("trip");
         break;
-      case "wheat":
-        notify("Compra granos al agricultor en el mercado");
-        break;
       default:
         notify(
           {
@@ -349,13 +349,18 @@ function move(dt) {
     if (selection.remaining <= 0) selection = null;
   }
 }
+const parkedTruck = () => (S.market ? plaza : exterior()).find(o => o.k === "truck");
+const truckDoor = truck => [truck.x + 1.5, truck.y + 0.5];
 let afterExit = false;
 function travel() {
   if (!started || sequence || mode) return;
   if (S.inside) {
     afterExit = true;
     startSequence("iris");
-  } else walk(1, 14);
+  } else {
+    const truck = parkedTruck();
+    walk(truck.x, truck.y, truck);
+  }
 }
 $("skip").onclick = () => {
   if (sequence === "trip") {
@@ -374,7 +379,7 @@ function reset() {
       : S.inside
         ? 1.44
         : innerHeight > innerWidth * 1.26
-          ? 1.52
+          ? (milling ? 1.14 : 1.52)
           : 1
     : 1;
 }
@@ -409,8 +414,9 @@ function place(x, y) {
 }
 function arrive() {
   S.market = !S.market;
-  px = S.x = 3;
-  py = S.y = 15;
+  [S.x, S.y] = truckDoor(parkedTruck());
+  px = S.x;
+  py = S.y;
   S.time = min(1320, S.time + 30);
   hover = null;
   save();
@@ -461,7 +467,7 @@ function advance(dt) {
     if (sequence === "trip") {
       reset();
       $("skip").hidden = true;
-      if (!S.market) panX = min(0.32 * W, max(0, 260 * zoom - W * 0.35));
+      if (!S.market && !milling) panX = min(0.32 * W, max(0, 260 * zoom - W * 0.35));
       notify(
         S.market
           ? "Mercado del Valle · Elige un puesto"
