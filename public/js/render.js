@@ -186,10 +186,10 @@ function drawObj(o, x, y) {
 }
 // Los vértices siguen la proyección del mapa incluso al desplazar o ampliar la cámara.
 function drawSelection() {
-  const { destination, cells, fade } = selection;
+  const { destination, cells, remaining } = selection;
   const [x, y] = iso(...destination);
   g.save();
-  g.globalAlpha = fade;
+  g.globalAlpha = min(1, remaining * 2);
   // Marco dorado alrededor de la base completa del objeto seleccionado.
   if (cells) {
     const [left, top] = cells[0], [right, bottom] = cells[cells.length - 1];
@@ -201,12 +201,20 @@ function drawSelection() {
       }
     }
   }
-  // Rombo claro sobre la casilla donde se detendrá el avatar.
-  const pulse = R(sin(t * 6));
-  const radius = 16 + 2 * pulse;
-  for (const [color, width] of [[1, 3], [9, 2]]) {
+  // Engrosar el contorno al reducir el mapa para que sobreviva al escalado móvil.
+  const stroke = min(6, max(3, Math.ceil(2 / (scale * zoom))));
+  const radius = 20 + R(sin(t * 5)) * 2;
+  for (const [color, width] of [[1, stroke + 4], [9, stroke]]) {
+    const offset = floor(width / 2);
     for (const i of [-1, 1]) for (const j of [-1, 1])
-      line(x + i * radius - 1, y - 1, x - 1, y + j * radius / 2 - 1, color, width);
+      line(x + i * radius - offset, y - offset, x - offset, y + j * radius / 2 - offset, color, width);
+  }
+  // La flecha apunta al destino sin cubrir al personaje cuando se acerca.
+  if (hypot(px - destination[0], py - destination[1]) > 1) {
+    const tip = y - 5 + R(3 * sin(t * 5));
+    poly(1, x - 11, tip - 12, x + 11, tip - 12, x, tip + 2);
+    poly(22, x - 7, tip - 10, x + 7, tip - 10, x, tip - 2);
+    rect(x - 6, tip - 10, 13, 2, 9);
   }
   g.restore();
 }
@@ -294,7 +302,10 @@ function render() {
   }
   if (selection) {
     const [x, y] = iso(...selection.destination);
-    gem(x, y, 16, 8, "#ffe56666");
+    g.save();
+    g.globalAlpha = min(1, selection.remaining * 2);
+    gem(x, y, 20, 10, "#ffdf3888");
+    g.restore();
   } else if (hover && started && !sequence && !mode) {
     let [x, y] = iso(...hover);
     gem(x, y, 20, 10, "#ffffb966");

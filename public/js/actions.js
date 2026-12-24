@@ -80,7 +80,7 @@ function walk(x, y, o) {
     if (goal) {
       path = p;
       // El destino transitable puede estar junto al objeto o la parcela.
-      selection = { destination: [a, b], cells: work ? (o ? o.cells : [[x, y]]) : null, fade: 1 };
+      selection = { destination: [a, b], cells: work ? (o ? o.cells : [[x, y]]) : null, remaining: 2.5 };
       pending = work ? { x: goal[0], y: goal[1], o, tool } : null;
       return;
     }
@@ -326,8 +326,8 @@ function move(dt) {
     pending = null;
     interact(q.x, q.y, q.o, q.tool);
   } else if (selection) {
-    selection.fade -= dt / 0.6;
-    if (selection.fade <= 0) selection = null;
+    selection.remaining -= dt;
+    if (selection.remaining <= 0) selection = null;
   }
 }
 let afterExit = false;

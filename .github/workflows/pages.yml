@@ -23,6 +23,8 @@ jobs:
         with:
           persist-credentials: false
       - run: node --test tests/rancho.test.cjs
+      - name: Versionar los scripts y estilos de la publicación
+        run: sed -Ei "s#\.(js|css)\"#.\1?v=$GITHUB_SHA\"#g" public/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
