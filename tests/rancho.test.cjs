@@ -85,4 +85,30 @@ test("Las rutas del rancho cruzan las puertas y terminan dentro de cada corral",
   }
   run("walk(10,12)");
   assert.equal(run("pending.o.k"), "well");
+  run("walk(2,7)");
+  assert.equal(run("path.at(-1).join()"), "4,7");
+});
+
+test("Cada tramo de cerca se ordena por su base, antes del camino exterior", () => {
+  const { run } = simulation();
+  run(`
+    const iso = (x,y) => [(x-y)*20, (x+y)*10];
+    const project = (x,y) => [x-y, (x+y)/2];
+    const px = 8, py = 10, t = 0, R = Math.round, sin = Math.sin, cos = Math.cos;
+    const abs = Math.abs, g = {save(){}, restore(){}, translate(){}};
+    function box() {} function rect() {} function block() {} function plane() {}
+    function chicken() {} function shadow() {} function stamp() {} function cowSprite() {}
+    function penShelter() {}
+    let depth;
+    const rails = [];
+    function fence(x, y) { rails.push([depth, (y+5)/10]); }
+    function layer(x, y, draw, bias) {
+      depth = x + y + bias;
+      draw(...iso(x,y));
+    }
+    penLayers({k:"coop", x:12, y:7}, layer);
+    penLayers({k:"pasture", x:5.5, y:12}, layer);
+  `);
+  assert.equal(run("rails.length"), 32);
+  assert.ok(run("rails.every(([depth, expected]) => depth === expected)"));
 });

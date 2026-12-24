@@ -58,6 +58,10 @@ function walk(x, y, o) {
   let targets = o ? o.cells : [[x, y]],
     dist = work ? 1 : 0;
   if (o && o.k === "house") (targets = [[7, 4]]), (dist = 0);
+  if (ranching && o?.k === "cafe") {
+    targets = [[4, 7]];
+    dist = 0;
+  }
   const pen = pens.find((p) => p.k === o?.k);
   if (pen) {
     targets = [pen.work];

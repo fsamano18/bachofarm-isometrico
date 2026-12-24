@@ -276,8 +276,18 @@ function ranchFloor(o) {
           y = rand(b * 2 - 6) - b + 3;
         rect(...project(x, y), rand(3) + 1, 1, o.k === "coop" ? [41, 6, 7][i % 3] : [13, 15, 16][i % 3]);
       }
-      for (let i = -a; i < a; i += 20) fence(...project(i, -b), 1);
-      for (let j = -b; j < b; j += 20) fence(...project(-a, j), -1);
+    },
+    216,
+    178,
+    108,
+    110,
+  );
+}
+// El gallinero y las pacas tienen su propia base, independiente del suelo.
+function penShelter(o) {
+  return sprite(
+    "refugio-" + o.k,
+    () => {
       if (o.k === "coop") {
         block(-44, -22, 0, 30, 22, 22, 6, 5, 40);
         for (let j = 0; j < 4; j++) {
@@ -316,9 +326,6 @@ function ranchFloor(o) {
           }
         }
       }
-      block(a - 29, -b + 5, 0, 23, 11, 7, 40, 41, 2);
-      plane(a - 27, -b + 7, 7, 19, 7, 26);
-      plane(a - 24, -b + 10, 7, 10, 1, 28);
     },
     216,
     178,
@@ -326,22 +333,70 @@ function ranchFloor(o) {
     110,
   );
 }
-function corralFront(o, p) {
-  const a = p.w * 10,
-    b = p.h * 10;
-  function rail(i, j, d, open) {
-    const [x,y] = project(i,j);
-    if (!open) return fence(x,y,d);
-    box(x - 2, y - 14, 6, 17, 40);
-    rect(x - 2, y - 14, 6, 3, 22);
+function penLayers(o, layer) {
+  const p = pens.find(p => p.k === o.k);
+  const a = p.w * 10, b = p.h * 10;
+  const coop = o.k === "coop";
+  const [u, v] = iso(px, py);
+  // Los desplazamientos locales están en píxeles. Diez píxeles verticales
+  // equivalen a una unidad de profundidad en el mapa 2:1.
+  function part(dx, dy, draw, width, height) {
+    layer(o.x, o.y, (x, y) => {
+      const behind = v < y + dy && v > y + dy - height && abs(u - x - dx) < width;
+      g.save();
+      if (behind) g.globalAlpha = 0.45;
+      draw(x, y);
+      g.restore();
+    }, dy / 10);
   }
-  for (let i = -a; i < a; i += 20)
-    rail(i, b, 1, o.k === "coop" && i + 10 === (p.gate[0] - o.x) * 20);
-  for (let j = -b; j < b; j += 20)
-    rail(a, j, -1, o.k === "pasture" && j + 10 === (p.gate[1] - o.y) * 20);
-  let [x, y] = project(a, b);
-  box(x - 2, y - 13, 6, 16, 41);
-  rect(x - 2, y - 13, 6, 3, 7);
+  function rail(i, j, d, open = false) {
+    const [dx, dy] = project(i, j);
+    part(dx + 10 * d, dy + 5, (x, y) => {
+      if (!open) return fence(x + dx, y + dy, d);
+      box(x + dx - 2, y + dy - 14, 6, 17, 40);
+      rect(x + dx - 2, y + dy - 14, 6, 3, 22);
+    }, 20, 18);
+  }
+  for (let i = -a; i < a; i += 20) {
+    rail(i, -b, 1);
+    rail(i, b, 1, coop && i + 10 === (p.gate[0] - o.x) * 20);
+  }
+  for (let j = -b; j < b; j += 20) {
+    rail(-a, j, -1);
+    rail(a, j, -1, !coop && j + 10 === (p.gate[1] - o.y) * 20);
+  }
+  const [dx, dy] = project(a, b);
+  part(dx, dy, (x, y) => {
+    box(x + dx - 2, y + dy - 13, 6, 16, 41);
+    rect(x + dx - 2, y + dy - 13, 6, 3, 7);
+  }, 12, 15);
+
+  part(coop ? -20 : 16, coop ? -14 : -25, (x, y) => {
+    stamp(penShelter(o), x, y);
+    if (coop && S.herd.ready[0]) animalProduct(0, x - 23, y - 10);
+  }, 33, 46);
+  const [tx, ty] = project(a - 18, -b + 11);
+  part(tx, ty, (x, y) => {
+    g.translate(x, y);
+    block(a - 29, -b + 5, 0, 23, 11, 7, 40, 41, 2);
+    plane(a - 27, -b + 7, 7, 19, 7, 26);
+    plane(a - 24, -b + 10, 7, 10, 1, 28);
+  }, 24, 13);
+
+  for (let j = 0; j < (coop ? 3 : 2); j++) {
+    if (coop) {
+      const phase = t * 0.75 + j * 2;
+      const x = R(j * 17 + sin(phase) * 3), y = R([4, 13, 9][j] + cos(phase) * 3);
+      part(x, y, (cx, cy) => chicken(cx + x, cy + y, cos(phase) > 0 ? 1 : -1), 15, 15);
+    } else {
+      const phase = t * 0.48 + j * 3.1;
+      const x = R((j ? 23 : -24) + sin(phase) * 4), y = R((j ? 12 : -4) + cos(phase) * 3);
+      part(x, y, (cx, cy) => {
+        shadow(cx + x, cy + y, 18, 6);
+        stamp(cowSprite(j, R(sin(t * 5 + j)), sin(t * 1.4 + j * 3) > 0.6, R(sin(t * 4) * 2)), cx + x, cy + y, j === 0);
+      }, 30, 29);
+    }
+  }
 }
 function drawRanch(o, i) {
   let p = pens[i],
@@ -363,25 +418,15 @@ function drawRanch(o, i) {
     stamp(c, 0, 0);
     if (herd.ready[2]) animalProduct(2, 0, -14);
   } else {
-    c = ranchFloor(o);
-    if (i === 0) {
-      for (let j = 0; j < 3; j++) {
-        let a = t * 0.75 + j * 2;
-        chicken(R(j * 17 + sin(a) * 3), R([4, 13, 9][j] + cos(a) * 3), cos(a) > 0 ? 1 : -1);
-      }
-      if (herd.ready[0]) animalProduct(0, -23, -10);
-    } else {
-      for (let j = 0; j < 2; j++) {
-        let a = t * 0.48 + j * 3.1,
-          x = R((j ? 23 : -24) + sin(a) * 4),
-          y = R((j ? 12 : -4) + cos(a) * 3);
-        shadow(x, y, 18, 6);
-        stamp(cowSprite(j, R(sin(t * 5 + j)), sin(t * 1.4 + j * 3) > 0.6, R(sin(t * 4) * 2)), x, y, j === 0);
-      }
-    }
-
+    // Máscara de toque que incluye el tejado, aunque se pinte en otra capa.
+    c = sprite("zona-" + o.k, () => {
+      stamp(ranchFloor(o), 0, 0);
+      stamp(penShelter(o), 0, 0);
+    }, 216, 178, 108, 110);
   }
   let mark = (i === 2 ? -45 : i === 0 ? -53 : -60) + R(2 * sin(3 * t + i));
+  const [x, y] = iso(o.x, o.y), [u, v] = iso(px, py);
+  if (abs(x - u) < 22 && abs(y + mark - v + 16) < 30) return { c, mark: 0 };
   oval(0, mark, 12, 12, 1);
   oval(0, mark - 1, 11, 11, herd.ready[i] ? 22 : 8);
   poly(1, -4, mark + 10, 4, mark + 10, 0, mark + 15);

@@ -123,7 +123,11 @@ function drawObj(o, x, y) {
     );
     stamp(c, 0, R(sin(t * 3 + x) * 0.6));
   } else if (k === "house" || k === "shed" || k === "cafe") {
-    c = building(k, lit, k === "house" && sequence === "iris");
+    const base = building(k, lit, k === "house" && sequence === "iris");
+    // Cambiar de eje isométrico también orienta la máscara de toque.
+    c = k === "cafe" && ranching
+      ? sprite("comedor-rancho-" + lit, () => stamp(base, 0, 0, true), base.width, base.height, base.ox, base.oy)
+      : base;
     stamp(c, 0, 0);
     if (k === "house") {
       puff(-13, -106);
@@ -136,7 +140,7 @@ function drawObj(o, x, y) {
       }
     }
     if (k === "cafe") {
-      puff(-1, -94);
+      puff(ranching ? 1 : -1, -94);
       mark = -94;
     }
   } else if (k === "pond") water();
@@ -239,6 +243,10 @@ function render() {
         poly("#31513442", x - w, y - 5, x, y - w / 2, x + w + 13, y, x + 21, y + 14);
       }
     }
+    if (ranching) {
+      for (const o of ranchMap)
+        if (o.k === "coop" || o.k === "pasture") stamp(ranchFloor(o), ...iso(o.x, o.y));
+    }
     for (let [key, a] of Object.entries(S.soil)) {
       let [x, y] = key.split(",").map(Number);
       stamp(tile(a.wet ? "wet" : "dry", (x + y) % 4), ...iso(x, y));
@@ -265,14 +273,7 @@ function render() {
   }
   for (let o of room ? inside : S.market ? plaza : ranching ? ranchMap : outside) {
     if (o.k === "coop" || o.k === "pasture") {
-      const p = pens.find(p => p.k === o.k);
-      layer(o.x, o.y, (x,y) => stamp(ranchFloor(o), x,y), -5);
-      layer(o.x, o.y, (x,y) => {
-        g.save();
-        g.translate(x,y);
-        corralFront(o,p);
-        g.restore();
-      }, 4);
+      penLayers(o, layer);
     }
     layer(
       o.x,
@@ -325,7 +326,7 @@ function render() {
       let light = {
         lamp: [0, -25],
         house: [-46, -50],
-        cafe: [-33, -37],
+        cafe: [ranching ? 33 : -33, -37],
         shed: [15, -28],
         fire: [9, -12],
         floorlamp: [0, -34],
