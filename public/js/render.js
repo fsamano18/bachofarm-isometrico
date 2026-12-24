@@ -184,6 +184,32 @@ function drawObj(o, x, y) {
   hits.push({ o, x, y, c, mark });
   g.restore();
 }
+// Los vértices siguen la proyección del mapa incluso al desplazar o ampliar la cámara.
+function drawSelection() {
+  const { destination, cells, fade } = selection;
+  const [x, y] = iso(...destination);
+  g.save();
+  g.globalAlpha = fade;
+  // Marco dorado alrededor de la base completa del objeto seleccionado.
+  if (cells) {
+    const [left, top] = cells[0], [right, bottom] = cells[cells.length - 1];
+    for (const i of [-1, 1]) for (const j of [-1, 1]) {
+      const [u, v] = iso((i < 0 ? left : right) + i / 2, (j < 0 ? top : bottom) + j / 2);
+      for (const [color, width] of [[1, 4], [22, 2]]) {
+        line(u - 1, v - 1, u - 1 - i * 10, v - 1 - i * 5, color, width);
+        line(u - 1, v - 1, u - 1 + j * 10, v - 1 - j * 5, color, width);
+      }
+    }
+  }
+  // Rombo claro sobre la casilla donde se detendrá el avatar.
+  const pulse = R(sin(t * 6));
+  const radius = 16 + 2 * pulse;
+  for (const [color, width] of [[1, 3], [9, 2]]) {
+    for (const i of [-1, 1]) for (const j of [-1, 1])
+      line(x + i * radius - 1, y - 1, x - 1, y + j * radius / 2 - 1, color, width);
+  }
+  g.restore();
+}
 // El suelo es estático. Los elementos superpuestos se ordenan cada fotograma.
 function render() {
   if (sequence === "trip" && elapsed >= 4 && elapsed < 8) {
@@ -266,7 +292,10 @@ function render() {
     }
     if (!ranching) for (let h of hens) layer(h.x, h.y, (x, y) => chicken(x, y, h.d));
   }
-  if (hover && started && !sequence && !mode) {
+  if (selection) {
+    const [x, y] = iso(...selection.destination);
+    gem(x, y, 16, 8, "#ffe56666");
+  } else if (hover && started && !sequence && !mode) {
     let [x, y] = iso(...hover);
     gem(x, y, 20, 10, "#ffffb966");
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
@@ -312,6 +341,7 @@ function render() {
     );
   queue.sort((a, b) => a[0] - b[0]);
   for (let q of queue) q[1]();
+  if (selection) drawSelection();
   if (!room)
     for (let i = 0; i < 9; i++) {
       let x = sin(i * 7) * 175 + cos(t + i) * 25,

@@ -85,7 +85,12 @@ test("Las rutas del rancho cruzan las puertas y terminan dentro de cada corral",
   }
   assert.equal(run("blocks[3][[10,12]].k"), "lamp");
   assert.ok(run("free(9,15)"));
+  run("walk(8,9)");
+  assert.equal(run("selection.destination.join()"), "8,9");
+  assert.equal(run("selection.cells"), null);
   run("walk(6,7)");
+  assert.equal(run("selection.destination.join()"), run("path.at(-1).join()"));
+  assert.equal(run("selection.cells[0].join()"), "6,7");
   assert.equal(run("Math.abs(path.at(-1)[0]-6) + Math.abs(path.at(-1)[1]-7)"), 1);
   assert.equal(run("pending.o.k"), "well");
   run("walk(2,7)");

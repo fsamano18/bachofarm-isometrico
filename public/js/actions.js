@@ -22,6 +22,7 @@ let px = S.x,
   fx = 1,
   fy = 1,
   path = [],
+  selection = null,
   pending = null,
   action = 0,
   actionEnd = 0,
@@ -78,6 +79,8 @@ function walk(x, y, o) {
     let goal = targets.find(([u, v]) => abs(a - u) + abs(b - v) <= dist);
     if (goal) {
       path = p;
+      // El destino transitable puede estar junto al objeto o la parcela.
+      selection = { destination: [a, b], cells: work ? (o ? o.cells : [[x, y]]) : null, fade: 1 };
       pending = work ? { x: goal[0], y: goal[1], o, tool } : null;
       return;
     }
@@ -285,6 +288,7 @@ function move(dt) {
   let a = +(keys.d || keys.arrowright || false) - +(keys.a || keys.arrowleft || false),
     b = +(keys.s || keys.arrowdown || false) - +(keys.w || keys.arrowup || false);
   if (a || b) {
+    selection = null;
     pending = null;
     path = [];
     let u = Math.sign(b + a),
@@ -321,6 +325,9 @@ function move(dt) {
     let q = pending;
     pending = null;
     interact(q.x, q.y, q.o, q.tool);
+  } else if (selection) {
+    selection.fade -= dt / 0.6;
+    if (selection.fade <= 0) selection = null;
   }
 }
 let afterExit = false;
@@ -355,6 +362,7 @@ function reset() {
 // Las secuencias suspenden el reloj normal y las entradas de movimiento.
 function startSequence(k) {
   if (sequence || mode) return;
+  selection = null;
   sequence = k;
   elapsed = 0;
   keys = {};

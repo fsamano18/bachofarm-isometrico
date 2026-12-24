@@ -119,6 +119,7 @@ function modal(m) {
   keys = {};
   if (!m) return;
   $("note").hidden = true;
+  selection = null;
   path = [];
   pending = null;
   sound("page");
