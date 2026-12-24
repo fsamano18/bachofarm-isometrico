@@ -87,16 +87,6 @@ function stoneOven() {
     for (let j = 1; j < 6; j++) line(j * 8 * d, 17 - 4 * j, j * 8 * d, 23 - 4 * j, 1);
   }
   block(-26, -26, 15, 52, 52, 4, 39, 37, 36);
-  g.save();
-  g.scale(-1, 1);
-  block(1, -24, 33, 13, 14, 37, 4, 40, 2);
-  for (let z = 39; z < 70; z += 6) {
-    frontPanel(1, -10, z, 13, 1, 1);
-    frontPanel(z % 12 === 3 ? 5 : 10, -10, z, 1, 6, 1);
-  }
-  block(-1, -26, 69, 17, 18, 5, 39, 37, 36);
-  plane(2, -23, 74, 11, 12, 0);
-  g.restore();
   for (let j = 0; j < 7; j++) {
     const r = [41, 40, 38, 35, 31, 25, 17][j],
       y = -19 - j * 5;
@@ -191,7 +181,6 @@ function drawBakery(k) {
   if (oven) {
     const hot = t < stokedUntil,
       active = b?.stage === "baking" && b.left;
-    puff(-18, -81, hot ? 6 : 3);
     for (let j = -2; j <= 2; j++) {
       const [x, y] = ovenFace(j * 5, 22),
         h = R((hot ? 19 : active ? 14 : 9) - Math.abs(j) * 2 + sin(t * 11 + j * 4) * 3);
@@ -225,8 +214,8 @@ function drawOvenProgress() {
         : b.left
           ? Math.ceil(b.left) + " s"
           : "Usar pala";
-  box(x - 47, y - 110, 94, 24, 1);
-  label(status, x, y - 96, 12, 8);
-  rect(x - 42, y - 93, 84, 4, 2);
-  rect(x - 42, y - 93, R(84 * (1 - b.left / pastries[b.i].time)), 4, 22);
+  box(x - 47, y - 90, 94, 24, 1);
+  label(status, x, y - 76, 12, 8);
+  rect(x - 42, y - 73, 84, 4, 2);
+  rect(x - 42, y - 73, R(84 * (1 - b.left / pastries[b.i].time)), 4, 22);
 }

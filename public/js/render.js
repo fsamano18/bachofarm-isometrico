@@ -90,7 +90,7 @@ function drawObj(o, x, y) {
     started &&
     !sequence &&
     vv < y &&
-    vv > y - (k === "oven" ? 90 : k === "windmill" ? 120 : k === "well" ? 38 : 58) &&
+    vv > y - (k === "windmill" ? 120 : k === "well" ? 38 : 58) &&
     abs(x - u) < (k === "house" || k === "oven" || k === "windmill" ? 48 : 22) &&
     k !== "pond" && k !== "coop" && k !== "pasture" &&
     k !== "compost" &&
