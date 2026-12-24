@@ -17,6 +17,7 @@ function initialState(ranch) {
     money: 120,
     e: 100,
     w: 12,
+    hydration: 100,
     seeds: ranch ? [] : [4, 3, 2],
     stock: [0, 0, 0],
     soil: {},
@@ -52,6 +53,7 @@ function readSave(slot) {
       data.stock = group(data.stock);
       for (let a of Object.values(data.soil)) if (a.i > 2) a.i = 2;
     }
+    if (!Number.isFinite(data.hydration)) data.hydration = 100;
     data.market = !!data.market && !data.inside;
     return data;
   } catch {
@@ -78,7 +80,7 @@ function chooseRole(ranch) {
   ranching = ranch;
   key = ranch ? ranchKey : farmKey;
   S = slots[+ranch] || initialState(ranch);
-  if (ranch && onFarm() && !free(S.x, S.y)) {
+  if (onFarm() && !free(S.x, S.y)) {
     S.x = 8;
     S.y = 10;
   }
@@ -89,7 +91,6 @@ function chooseRole(ranch) {
     sell = [14, 32, 6];
     retail = [19, 40, 9];
     stalls.buy = "Alimento";
-    $("shops").querySelector('[data-stall="buy"]').textContent = "Alimento";
   }
   started = true;
   px = S.x;
@@ -101,6 +102,7 @@ function chooseRole(ranch) {
   reset();
   speaker();
   $("welcome").hidden = $("logo").hidden = true;
+  $("sound").hidden = true;
   $("hud").hidden = false;
   update();
   sound("morning");
@@ -111,7 +113,7 @@ function chooseRole(ranch) {
         ? "Bienvenido a casa"
         : ranch
           ? "Toca los corrales para dar comida y agua"
-          : "Toca un cultivo con destellos para cosechar",
+          : "Toca al granjero para elegir herramientas y semillas",
     3,
   );
   save();

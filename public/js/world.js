@@ -82,6 +82,7 @@ function setupWorld() {
     add(k, x, y, w, h, true);
   marketMap();
   buildRanch();
+  add("well", 10, 7);
 }
 const onFarm = () => !S.inside && !S.market;
 const area = () => blocks[S.market ? 2 : S.inside ? 1 : ranching ? 3 : 0],

@@ -24,7 +24,7 @@ function simulation() {
   for (const name of ["livestock", "roles"]) {
     run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
   }
-  run("function updateHerd() {} ranching=true;key=ranchKey;S=initialState(true)");
+  run("ranching=true;key=ranchKey;S=initialState(true)");
   return { run, state: () => JSON.parse(run("JSON.stringify(S)")) };
 }
 
@@ -111,4 +111,23 @@ test("Cada tramo de cerca se ordena por su base, antes del camino exterior", () 
   `);
   assert.equal(run("rails.length"), 32);
   assert.ok(run("rails.every(([depth, expected]) => depth === expected)"));
+});
+
+test("Caminar consume hidratación, beber la restaura y las partidas anteriores se conservan", () => {
+  const { run, state } = simulation();
+  run(`
+    var window = { addEventListener() {} }, document = window, $ = () => ({}),
+        t = 0, updateHydration = () => {}, update = () => {};
+  `);
+  run(readFileSync(join(__dirname, "../public/js/actions.js"), "utf8"));
+  run("started=true; delete S.hydration; save(); S=readSave(ranchKey); S.w=5");
+  assert.equal(state().hydration, 100);
+  run("move(0.05); move(0.05)");
+  assert.equal(state().hydration, 100);
+  run("path=[[8,9]]; move(0.05); S=readSave(ranchKey)");
+  assert.equal(state().hydration, 99);
+  assert.equal(state().w, 5);
+  run('interact(10,12,{k:"well"})');
+  assert.equal(state().hydration, 100);
+  assert.equal(state().w, 12);
 });

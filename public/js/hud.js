@@ -11,54 +11,53 @@ function icon(c, i, packet = true) {
   else produce(i - 2, 0, 0);
   g = prev;
 }
-function setupToolbar() {
-  tools.forEach((s, i) => {
-    let b = document.createElement("button");
-    b.title = i + 1 + " · " + s;
-    b.setAttribute("aria-label", s);
-    b.innerHTML = "<small>" + (i + 1) + '</small><canvas width="28" height="28"></canvas><b></b>';
-    icon(b.children[1], i);
-    b.onclick = () => select(i);
-    $("bar").append(b);
-  });
-  {
-    let p = g;
-    g = ctx($("drop"));
-    oval(8, 11, 5, 5, 25);
-    poly(25, 3, 10, 8, 1, 14, 11);
-    oval(7, 10, 3, 4, 31);
-    rect(5, 10, 2, 3, 9);
-    g = p;
-  }
+function setupIndicators() {
+  const prev = g;
+  g = ctx($("drop"));
+  oval(8, 11, 5, 5, 25);
+  poly(25, 3, 10, 8, 1, 14, 11);
+  oval(7, 10, 3, 4, 31);
+  rect(5, 10, 2, 3, 9);
+  g = ctx($("bread"));
+  oval(10, 9, 9, 6, 1);
+  oval(10, 9, 8, 5, 41);
+  oval(10, 8, 8, 4, 21);
+  for (const x of [6, 10, 14]) line(x, 5, x - 2, 8, 8, 2);
+  g = ctx($("coin"));
+  oval(9, 9, 8, 8, 1);
+  oval(9, 9, 7, 7, 41);
+  oval(9, 8, 7, 6, 22);
+  oval(9, 8, 5, 5, 21);
+  rect(8, 5, 2, 7, 22);
+  rect(4, 4, 3, 2, 9);
+  g = prev;
 }
+function visit(k) {
+  if (!started || sequence || mode) return;
+  if (!onFarm()) return notify("Regresa al exterior de tu " + (ranching ? "rancho" : "granja"));
+  const o = (ranching ? ranchMap : outside).find(item => item.k === k);
+  walk(o.x, o.y, o);
+}
+$("drink").onclick = () => visit("well");
+$("eat").onclick = () => visit("cafe");
+
 function select(i) {
   tool = i;
-  update();
   sound("plant");
-  $("bar").children[i].scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+  notify(tools[i]);
 }
-function clock() {
-  let m = floor(S.time);
-  $("clock").textContent = String(floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+function updateHydration() {
+  $("wa").textContent = S.hydration + "%";
+  $("water").style.width = S.hydration + "%";
 }
 function update() {
-  clock();
-  $("day").textContent = "Día " + S.day;
-  $("coins").textContent = "$ " + S.money;
-  $("tool").textContent = S.market ? "Mercado" : ranching ? "Rancho" : tools[tool];
-  $("route").hidden = S.inside;
-  $("route").textContent = S.market ? (ranching ? "Rancho" : "Granja") : "Mercado";
-  $("sleep").hidden = S.market;
-  $("bar").hidden = S.market || ranching;
-  $("herd").hidden = !ranching || !onFarm();
-  updateHerd();
-  $("shops").hidden = !S.market;
-  $("en").textContent = S.e + "/100";
-  $("wa").textContent = S.w + "/12";
+  updateHydration();
+  $("en").textContent = S.e + "%";
   $("energy").style.width = S.e + "%";
-  $("water").style.width = (S.w / 12) * 100 + "%";
-  $("leave").hidden = !S.inside;
-  $("tasks").innerHTML =
+  $("coins").textContent = S.money;
+}
+function dailyTasks() {
+  return (
     "<div>Tareas · +$40</div>" +
     (ranching ? ["Alimentar", "Recolectar", "Vender"] : ["Cosechar", "Regar", "Vender"])
       .map(
@@ -66,12 +65,13 @@ function update() {
           '<div class="row">' + s + "<span>" + min(S.tasks[i], goals()[i]) + "/" + goals()[i] + "</span></div>",
       )
       .join("") +
-    (S.reward ? "¡Completadas!" : "");
-  if (!ranching)
-    [...$("bar").children].forEach((b, i) => {
-      b.classList.toggle("chosen", i === tool);
-      b.lastChild.textContent = i >= 2 ? S.seeds[i - 2] : "";
-    });
+    (S.reward ? "¡Completadas!" : "")
+  );
+}
+let seedTarget;
+function chooseSeed(x, y) {
+  seedTarget = [x, y];
+  modal("seeds");
 }
 function modal(m) {
   mode = m;
@@ -82,6 +82,19 @@ function modal(m) {
   path = [];
   pending = null;
   sound("page");
+  if (m === "tools" || m === "seeds") {
+    const first = m === "tools" ? 0 : 2;
+    $("modal").innerHTML = '<button style="float:right" data-m="">X</button><h2>' +
+      (first ? "Sembrar" : "Herramientas") + "</h2>" +
+      tools.slice(first).map((name, j) => {
+        const i = first + j;
+        return '<div class="row"><span><canvas width="28" height="28"></canvas>' +
+          name + (i >= 2 ? " ×" + S.seeds[i - 2] : "") +
+          '</span><button data-tool="' + i + '">' + (first ? "Sembrar" : "Usar") + "</button></div>";
+      }).join("");
+    $("modal").querySelectorAll("canvas").forEach((c, j) => icon(c, first + j));
+    return;
+  }
   let plants = Object.values(S.soil).filter((a) => a.i >= 0),
     total = S.stock.reduce((a, b) => a + b, 0),
     value = S.stock.reduce((a, b, i) => a + b * sell[i], 0),
@@ -95,7 +108,7 @@ function modal(m) {
         ? "Tareas del día"
         : "Almacén";
   let html = '<button style="float:right" data-m="">X</button><h2>' + title + "</h2>";
-  if (m === "tasks") html += $("tasks").innerHTML;
+  if (m === "tasks") html += dailyTasks();
   else {
     html += "Día " + S.day + " · $" + S.money;
     if (shop) {
@@ -121,6 +134,7 @@ function modal(m) {
             : "Productos para el almacén · Precio por unidad") +
         "</p>";
     }
+    if (!shop) html += "<p>Reserva de agua " + S.w + "/12</p>" + dailyTasks();
     if (ranching && !shop) html += ranchReport();
     if (m === "desk" && !ranching)
       html +=
@@ -162,7 +176,12 @@ function modal(m) {
 $("overlay").onclick = (e) => {
   let b = e.target.dataset;
   if (e.target === $("overlay")) modal("");
-  else if (b.m === "trip") {
+  else if (b.tool !== undefined) {
+    const target = mode === "seeds" && seedTarget;
+    modal("");
+    select(+b.tool);
+    if (target) walk(...target);
+  } else if (b.m === "trip") {
     modal("");
     travel();
   } else if (b.m !== undefined) modal(b.m);
@@ -207,4 +226,3 @@ $("overlay").onclick = (e) => {
     $("note").hidden = false;
   }
 };
-$("taskBtn").onclick = () => modal("tasks");

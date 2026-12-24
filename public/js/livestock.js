@@ -102,21 +102,18 @@ function tend(i) {
   }
 }
 function production(dt) {
-  let changed = false,
-    finished = false;
+  let finished = false;
   for (let i = 0; i < 2; i++) {
     let herd = S.herd,
       before = herd.seconds[i];
     if (!before) continue;
     herd.seconds[i] = max(0, before - dt);
-    if (Math.ceil(before) !== Math.ceil(herd.seconds[i])) changed = true;
     if (!herd.seconds[i]) {
       herd.ready[i] += pens[i].yield;
       herd.ready[2] += pens[i].waste;
       finished = true;
     }
   }
-  if (changed) updateHerd();
   if (finished) {
     save();
     if (!sequence) {
@@ -140,26 +137,6 @@ function goPen(i) {
   if (!ranching || !onFarm() || !started || sequence || mode) return;
   const o = ranchMap.find((o) => o.k === pens[i].k);
   walk(o.x, o.y, o);
-}
-function setupHerd() {
-  pens.forEach((p, i) => {
-    let b = document.createElement("button");
-    b.innerHTML = '<canvas width="26" height="26"></canvas><span>' + p.label + "<small></small></span>";
-    b.title = i < 2 ? "Una ración, 1 de agua y 4 de energía" : "Recoge el estiércol de ambos corrales";
-    let prev = g;
-    g = ctx(b.firstChild);
-    animalProduct(i, 13, 14);
-    g = prev;
-    b.onclick = () => goPen(i);
-    $("herd").append(b);
-  });
-}
-function updateHerd() {
-  if (!ranching) return;
-  [...$("herd").children].forEach((b, i) => {
-    b.querySelector("small").textContent = penStatus(i);
-    b.classList.toggle("ready", S.herd.ready[i] > 0);
-  });
 }
 function animalProduct(i, x, y) {
   if (i === 0) {

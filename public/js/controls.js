@@ -11,6 +11,11 @@ function cell(u, v) {
 function click(x, y) {
   let [u, v] = point(x, y),
     [i, j] = cell(u, v);
+  if (!ranching && onFarm()) {
+    const [ax, ay] = iso(px, py);
+    if (abs(u - ax) < 12 && v >= ay - 33 && v <= ay) return modal("tools");
+    if (S.soil[[i,j]]?.i === -1 && tool < 2) return chooseSeed(i, j);
+  }
   // Las espigas y las mazorcas pueden sobrepasar su loseta.
   if (onFarm() && !(tool >= 2 && S.soil[[i, j]]?.i === -1)) {
     for (let l = cropHits.length - 1; l >= 0; l--) {
@@ -78,9 +83,6 @@ function magnify(n, x = innerWidth / 2, y = innerHeight * 0.48) {
   panY += ((y / innerHeight) * H - H * 0.48 - panY) * (1 - zoom / old);
   bounds();
 }
-$("plus").onclick = () => magnify(1.2);
-$("minus").onclick = () => magnify(1 / 1.2);
-$("center").onclick = reset;
 C.onwheel = (e) => {
   e.preventDefault();
   magnify(e.deltaY > 0 ? 0.9 : 1.11, e.clientX, e.clientY);
@@ -150,6 +152,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (mode) return;
+  if (k === "m" && !e.repeat) $("sound").click();
   if (["a", "s", "d", "w", "arrowup", "arrowdown", "arrowright", "arrowleft"].includes(k)) {
     e.preventDefault();
     keys[k] = true;

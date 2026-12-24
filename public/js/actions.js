@@ -144,6 +144,11 @@ function interact(x, y, o, k = tool) {
         startSequence("sleep");
         break;
       case "well":
+        S.hydration = 100;
+        S.w = 12;
+        sound("fill");
+        notify("Bebiste agua · Hidratación al 100% · Reserva 12/12");
+        break;
       case "pond":
         S.w = 12;
         sound("fill");
@@ -302,6 +307,11 @@ function move(dt) {
     face(u - S.x, v - S.y);
     S.x = u;
     S.y = v;
+    if (S.hydration > 0) {
+      S.hydration--;
+      updateHydration();
+      if (!S.hydration) notify("Tienes sed. Toca el pozo para beber.");
+    }
     if (t > nextStep) {
       sound("step");
       nextStep = t + 0.25;
@@ -321,14 +331,6 @@ function travel() {
     startSequence("iris");
   } else walk(1, 14);
 }
-$("route").onclick = travel;
-$("shops").onclick = (e) => {
-  let k = e.target.dataset.stall;
-  if (k && S.market) {
-    let o = plaza.find((o) => o.k === k);
-    walk(o.x, o.y, o);
-  }
-};
 $("skip").onclick = () => {
   if (sequence === "trip") {
     if (elapsed < 8) arrive();
@@ -451,5 +453,3 @@ function advance(dt) {
     save();
   }
 }
-$("sleep").onclick = () => startSequence("sleep");
-$("leave").onclick = () => startSequence("iris");

@@ -12,9 +12,7 @@ function frame(now) {
       if (ranching) production(dt);
       else grow(dt);
       move(dt);
-      let oldMinute = floor(S.time);
       S.time = min(1320, S.time + dt * 2);
-      if (oldMinute !== floor(S.time)) clock();
       if (t - lastSave > 10) {
         save();
         lastSave = t;
@@ -61,9 +59,8 @@ document.addEventListener("DOMContentLoaded", () => {
         .then(logo)
         .catch(() => {});
     setupWorld();
-    setupToolbar();
+    setupIndicators();
     setupRoles();
-    setupHerd();
     resize();
     window.addEventListener("resize", resize);
     requestAnimationFrame(frame);
