@@ -9,8 +9,9 @@ function frame(now) {
     if (t > toastTime && !$("note").hidden) $("note").hidden = true;
     if (sequence) advance(dt);
     else if (started && !mode) {
-      if (ranching) production(dt);
-      else grow(dt);
+      if (ranching) {
+        if (production(dt)) updateHotbar();
+      } else grow(dt);
       move(dt);
       S.time = min(1320, S.time + dt * 2);
       if (t - lastSave > 10) {

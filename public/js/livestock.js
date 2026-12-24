@@ -102,12 +102,13 @@ function tend(i) {
   }
 }
 function production(dt) {
-  let finished = false;
+  let changed = false, finished = false;
   for (let i = 0; i < 2; i++) {
     let herd = S.herd,
       before = herd.seconds[i];
     if (!before) continue;
     herd.seconds[i] = max(0, before - dt);
+    if (Math.ceil(before) !== Math.ceil(herd.seconds[i])) changed = true;
     if (!herd.seconds[i]) {
       herd.ready[i] += pens[i].yield;
       herd.ready[2] += pens[i].waste;
@@ -121,6 +122,7 @@ function production(dt) {
       notify("¡Producción lista! Toca el corral para recogerla.");
     }
   }
+  return changed;
 }
 function ranchReport() {
   return (

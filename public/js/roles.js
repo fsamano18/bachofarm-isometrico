@@ -103,6 +103,7 @@ function chooseRole(ranch) {
   speaker();
   $("welcome").hidden = $("logo").hidden = true;
   $("sound").hidden = true;
+  setupHotbar();
   $("hud").hidden = false;
   update();
   sound("morning");

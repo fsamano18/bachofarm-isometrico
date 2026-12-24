@@ -384,3 +384,68 @@ button,
   #gold, .gauge { padding: 5px 6px 7px; gap: 3px 5px; }
   .gauge { font-size: 13px; }
 }
+
+#bar {
+  position: fixed;
+  bottom: calc(var(--b) - 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  max-width: calc(100% - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right)));
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding: 12px;
+  padding: 8px 12px 13px;
+  touch-action: pan-x;
+}
+#bar button { position: relative; padding: 4px 8px; flex: none; min-height: 44px; }
+#bar canvas { pointer-events: none; }
+#bar button:not(.chosen):not(.ready) { background: #ffe9ad; }
+#bar canvas {
+  width: 46px;
+}
+#bar small,
+#bar b {
+  position: absolute;
+  font-size: 14px;
+  line-height: 16px;
+}
+#bar small {
+  top: 0;
+  left: 2px;
+}
+#bar b {
+  bottom: 1px;
+  right: 0;
+  color: white;
+  background: #734125;
+  padding: 0 3px;
+}
+
+#bar.ranch button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+  white-space: nowrap;
+  padding: 5px 10px 8px 4px;
+}
+#bar.ranch small { position: static; display: block; color: #74381d; }
+#bar.ranch canvas { width: 38px; }
+#bar.ranch .ready { background: #cce97c; }
+#hud:not([hidden]):has(#bar:not([hidden])) ~ #overlay[hidden] + #note {
+  bottom: calc(var(--b) + 82px);
+}
+@media (max-width: 560px), (max-height: 520px) {
+  #bar { gap: 10px; }
+  #bar button { padding: 4px; }
+  #bar canvas { width: 36px; }
+  #bar.ranch button { padding: 5px 4px 7px; font-size: 14px; gap: 1px; }
+  #bar.ranch canvas { width: 24px; }
+  #bar.ranch small { font-size: 12px; }
+}
+@media (max-width: 365px) {
+  #bar.ranch canvas { width: 20px; }
+  #bar.ranch button { font-size: 13px; }
+}

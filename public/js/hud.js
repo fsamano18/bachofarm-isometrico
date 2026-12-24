@@ -41,8 +41,47 @@ function visit(k) {
 $("drink").onclick = () => visit("well");
 $("eat").onclick = () => visit("cafe");
 
+function setupHotbar() {
+  const bar = $("bar");
+  bar.classList.toggle("ranch", ranching);
+  const labels = ranching ? pens.map(p => p.label) : tools;
+  labels.forEach((label, i) => {
+    const b = document.createElement("button");
+    b.title = (i + 1) + " · " + label;
+    const picture = '<canvas width="28" height="28"></canvas>';
+    if (ranching) {
+      b.innerHTML = picture + "<span>" + label + "<small></small></span>";
+      icon(b.firstChild, i + 2, false);
+      b.onclick = () => goPen(i);
+    } else {
+      b.innerHTML = "<small>" + (i + 1) + "</small>" + picture + "<b></b>";
+      icon(b.children[1], i);
+      b.onclick = () => select(i);
+    }
+    bar.append(b);
+  });
+}
+function updateHotbar() {
+  const bar = $("bar");
+  bar.hidden = !onFarm();
+  if (bar.hidden) return;
+  [...bar.children].forEach((b, i) => {
+    if (ranching) {
+      b.querySelector("small").textContent = penStatus(i);
+      b.classList.toggle("ready", S.herd.ready[i] > 0);
+    } else {
+      b.classList.toggle("chosen", tool === i);
+      b.setAttribute("aria-pressed", tool === i);
+      const count = i >= 2 ? S.seeds[i - 2] : "";
+      b.lastChild.textContent = count;
+      b.setAttribute("aria-label", tools[i] + " " + count);
+    }
+  });
+}
 function select(i) {
   tool = i;
+  updateHotbar();
+  $("bar").children[i].scrollIntoView({ inline: "nearest", block: "nearest" });
   sound("plant");
   notify(tools[i]);
 }
@@ -51,6 +90,7 @@ function updateHydration() {
   $("water").style.width = S.hydration + "%";
 }
 function update() {
+  updateHotbar();
   updateHydration();
   $("en").textContent = S.e + "%";
   $("energy").style.width = S.e + "%";
