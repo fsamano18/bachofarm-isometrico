@@ -29,11 +29,15 @@
     <script defer src="./js/hud.js"></script>
     <script defer src="./js/render.js"></script>
     <script defer src="./js/controls.js"></script>
+    <script defer src="./js/admin.js"></script>
     <script defer src="./js/game.js"></script>
   </head>
   <body>
     <canvas id="world"></canvas>
     <canvas id="logo" width="320" height="54" aria-label="Valle Dorado"></canvas>
+    <div id="playerName" class="panel">
+      <canvas width="32" height="32" aria-hidden="true"></canvas>Filiberto
+    </div>
     <div id="welcome">
       <div id="resume" hidden></div>
       <h1>¿Con qué rol quieres jugar?</h1>
@@ -50,8 +54,27 @@
         <button id="baker">
           <canvas width="58" height="44"></canvas><span>Panadero<small></small></span>
         </button>
+        <button id="admin" aria-haspopup="dialog" aria-controls="adminPanel">
+          <canvas width="22" height="22" aria-hidden="true"></canvas>Administrador
+        </button>
       </div>
     </div>
+    <dialog id="adminPanel" class="panel" aria-labelledby="adminTitle">
+      <form id="settings">
+        <button type="button" id="closeAdmin" aria-label="Cerrar">×</button>
+        <h2 id="adminTitle">Administrador</h2>
+        <p>Configuración local para partidas nuevas en este navegador. Las partidas guardadas no cambian.</p>
+        <label>Rol <select id="adminRole">
+          <option>Granjero</option><option>Ganadero</option><option>Molinero</option><option>Panadero</option>
+        </select></label>
+        <div id="quantities"></div>
+        <div class="settingsButtons">
+          <button type="button" id="defaults">Restablecer</button>
+          <button type="submit">Guardar</button>
+        </div>
+        <output id="adminStatus" aria-live="polite"></output>
+      </form>
+    </dialog>
     <div id="hud" hidden>
       <div id="bar" role="group" aria-label="Accesos rápidos" hidden></div>
       <div id="needs">

@@ -111,6 +111,29 @@ function relocatePlots(soil) {
     }
   }
 }
+const settingsKey = "valle-dorado-inventario-v1";
+function startingInventory(i, defaults = false, state = initialState(i === 1, i === 2, i === 3)) {
+  const items = state.herd?.feed ?? state.mill?.inputs ?? state.bakery?.inputs ?? state.seeds;
+  const values = [state.money, ...items, ...state.stock];
+  if (defaults) return values;
+  try {
+    const saved = JSON.parse(localStorage.getItem(settingsKey + "-" + i));
+    if (Array.isArray(saved) && saved.length === values.length &&
+        saved.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 999999)) return saved;
+  } catch {}
+  return values;
+}
+function newGame(i) {
+  const state = initialState(i === 1, i === 2, i === 3);
+  const [money, ...values] = startingInventory(i, false, state);
+  state.money = money;
+  state.stock = values.splice(-3);
+  if (state.herd) state.herd.feed = values;
+  else if (state.mill) state.mill.inputs = values;
+  else if (state.bakery) state.bakery.inputs = values;
+  else state.seeds = values;
+  return state;
+}
 function chooseRole(i) {
   if (started) return;
   const muted = S.mute;
@@ -118,7 +141,7 @@ function chooseRole(i) {
   milling = i === 2;
   ranching = i === 1;
   key = [farmKey, ranchKey, millKey, bakeryKey][i];
-  S = slots[i] || initialState(ranching, milling, baking);
+  S = slots[i] || newGame(i);
   if (!workshop() && !ranching) relocatePlots(S.soil);
   if (S.city && !free(S.x,S.y)) {
     [S.x,S.y]=truckDoor(parkedTruck());
@@ -147,7 +170,7 @@ function chooseRole(i) {
   resize();
   reset();
   speaker();
-  $("welcome").hidden = $("logo").hidden = true;
+  $("playerName").hidden = $("welcome").hidden = $("logo").hidden = true;
   $("sound").hidden = true;
   setupHotbar();
   $("hud").hidden = false;

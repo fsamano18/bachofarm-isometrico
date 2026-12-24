@@ -390,3 +390,26 @@ test("La camioneta espera la elección antes de arrancar y no viaja sin un desti
   assert.equal(state().time,480);
   assert.equal(run("currentPlace()"),"home");
 });
+
+test("El inventario inicial se configura por rol y respeta las partidas guardadas", () => {
+  const { run, state } = simulation();
+  run("save()");
+  const paths = ["seeds", "herd.feed", "mill.inputs", "bakery.inputs"];
+  paths.forEach((path, i) => {
+    run(`{
+      const values = startingInventory(${i}, true);
+      values[0] = 200 + ${i};
+      values[1] = 99;
+      values[values.length - 1] = 42;
+      localStorage.setItem(settingsKey + "-${i}", JSON.stringify(values));
+      S = newGame(${i});
+    }`);
+    assert.equal(state().money, 200+i);
+    assert.equal(run("S." + path + "[0]"), 99);
+    assert.deepEqual(state().stock[2], 42);
+  });
+  assert.equal(run("readSave(ranchKey).money"), 120);
+  assert.equal(run("readSave(ranchKey).herd.feed[0]"), 3);
+  run('localStorage.setItem(settingsKey+"-0","[-1]")');
+  assert.equal(run("newGame(0).money"), 120);
+});
