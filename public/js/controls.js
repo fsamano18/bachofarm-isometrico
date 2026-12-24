@@ -157,6 +157,8 @@ window.onkeydown = (e) => {
   if (k === " ") {
     e.preventDefault();
     if (!e.repeat) {
+      const pen = penAt(S.x, S.y);
+      if (pen) return walk(pen.x, pen.y, pen);
       let x = S.x + fx,
         y = S.y + fy,
         targets = [[x, y], [S.x + fx, S.y], [S.x, S.y + fy], ...[...dirs].map(([a, b]) => [S.x + a, S.y + b])];

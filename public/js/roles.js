@@ -78,6 +78,10 @@ function chooseRole(ranch) {
   ranching = ranch;
   key = ranch ? ranchKey : farmKey;
   S = slots[+ranch] || initialState(ranch);
+  if (ranch && onFarm() && !free(S.x, S.y)) {
+    S.x = 8;
+    S.y = 10;
+  }
   if (soundChanged) S.mute = muted;
   if (ranch) {
     names = productNames;

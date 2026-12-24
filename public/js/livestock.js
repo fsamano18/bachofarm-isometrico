@@ -1,11 +1,11 @@
 "use strict";
 
-// Los corrales ocupan su superficie completa. El personaje trabaja desde la puerta.
+// El suelo es transitable. Solo se cruza la cerca por la puerta.
 const ranchMap = [];
 const pens = [
-  { k: "coop", label: "Gallinas", feed: "Grano", yield: 3, waste: 1, seconds: 12, gate: [9, 6], w: 5, h: 3 },
-  { k: "pasture", label: "Vacas", feed: "Heno", yield: 2, waste: 2, seconds: 18, gate: [8, 13], w: 4, h: 5 },
-  { k: "compost", label: "Compostera", gate: [9, 11] },
+  { k: "coop", label: "Gallinas", feed: "Grano", yield: 3, waste: 1, seconds: 12, gate: [12, 8], work: [11, 8], w: 5, h: 3 },
+  { k: "pasture", label: "Vacas", feed: "Heno", yield: 2, waste: 2, seconds: 18, gate: [7, 13], work: [6, 13], w: 4, h: 5 },
+  { k: "compost", label: "Compostera", work: [13, 10] },
 ];
 const productNames = ["Huevos", "Leche", "Estiércol"];
 const ranchTips = [
@@ -13,20 +13,49 @@ const ranchTips = [
   "En el mercado venden grano para las gallinas y heno para las vacas.",
   "Recoge el estiércol de ambos corrales en la compostera.",
   "Al dormir termina la producción pendiente. Puedes recogerla al despertar.",
-  "El estanque repone el agua del rancho.",
+  "El pozo junto a la compostera repone el agua del rancho.",
 ];
+const penTiles = new Map();
 function buildRanch() {
-  // Se comparten los edificios y sus entradas, pero no las colisiones de la huerta.
   for (const o of outside) {
-    if (o.k === "table" || o.k === "lamp") continue;
+    if (["table", "lamp", "pond", "cafe", "bee"].includes(o.k)) continue;
+    if (["pine", "oak"].includes(o.k) &&
+        ((o.y === 16 && o.x <= 7) || (o.x >= 12 && o.y <= 5) || (o.x === 16 && o.y === 12))) continue;
+    if (o.k === "bush" && o.x === 12 && o.y === 3) continue;
     ranchMap.push(o);
     for (const cell of o.cells) blocks[3][cell] = o;
   }
-  add("coop", 10, 6, 5, 3, 3);
-  add("pasture", 4, 10, 4, 5, 3);
-  add("compost", 9, 12, 2, 2, 3);
+  add("cafe", 1, 6, 3, 3, 3);
+  add("bee", 13, 3, 1, 1, 3);
+  add("bee", 14, 2, 1, 1, 3);
+  add("well", 10, 12, 1, 1, 3);
+  add("compost", 13, 11, 2, 2, 3);
   add("lamp", 9, 15, 1, 1, 3);
   add("lamp", 6, 7, 1, 1, 3);
+  for (const [p, x, y, obstacles] of [
+    [pens[0], 10, 6, [[10,6],[11,6],[10,7],[11,7],[14,6],[13,7]]],
+    [pens[1], 4, 10, [[4,10],[5,10],[7,10],[5,12],[5,13],[6,12],[7,12]]],
+  ]) {
+    add(p.k, x, y, p.w, p.h, 3);
+    const o = blocks[3][[x,y]];
+    for (const cell of o.cells) {
+      penTiles.set(cell.join(), o);
+      delete blocks[3][cell];
+    }
+    for (const cell of obstacles) blocks[3][cell] = o;
+  }
+}
+function penAt(x, y) {
+  return ranching && onFarm() && penTiles.get(x + "," + y);
+}
+function passesFence(x, y, u, v) {
+  const from = penAt(x, y), to = penAt(u, v);
+  if (from === to) return true;
+  const pen = from || to;
+  const [a, b] = pens.find(p => p.k === pen.k).gate;
+  const [i,j,m,n] = from ? [x,y,u,v] : [u,v,x,y];
+  if (i !== a || j !== b) return false;
+  return pen.k === "coop" ? m === a && n === b + 1 : m === a + 1 && n === b;
 }
 function newHerd() {
   return { feed: [3, 3], fedDay: [0, 0], seconds: [0, 0], ready: [0, 0, 0] };
@@ -58,7 +87,7 @@ function tend(i) {
   } else if (!herd.feed[i]) {
     fail("Compra " + p.feed.toLowerCase() + " en el mercado.");
   } else if (S.w < 1) {
-    fail("Toca el estanque para reponer el agua.");
+    fail("Toca el pozo junto a la compostera para reponer el agua.");
   } else if (S.e < 4) {
     fail("Necesitas 4 de energía. Descansa o come.");
   } else {
@@ -297,11 +326,19 @@ function ranchFloor(o) {
     110,
   );
 }
-function corralFront(p) {
+function corralFront(o, p) {
   const a = p.w * 10,
     b = p.h * 10;
-  for (let i = -a; i < a; i += 20) fence(...project(i, b), 1);
-  for (let j = -b; j < b; j += 20) fence(...project(a, j), -1);
+  function rail(i, j, d, open) {
+    const [x,y] = project(i,j);
+    if (!open) return fence(x,y,d);
+    box(x - 2, y - 14, 6, 17, 40);
+    rect(x - 2, y - 14, 6, 3, 22);
+  }
+  for (let i = -a; i < a; i += 20)
+    rail(i, b, 1, o.k === "coop" && i + 10 === (p.gate[0] - o.x) * 20);
+  for (let j = -b; j < b; j += 20)
+    rail(a, j, -1, o.k === "pasture" && j + 10 === (p.gate[1] - o.y) * 20);
   let [x, y] = project(a, b);
   box(x - 2, y - 13, 6, 16, 41);
   rect(x - 2, y - 13, 6, 3, 7);
@@ -327,7 +364,6 @@ function drawRanch(o, i) {
     if (herd.ready[2]) animalProduct(2, 0, -14);
   } else {
     c = ranchFloor(o);
-    stamp(c, 0, 0);
     if (i === 0) {
       for (let j = 0; j < 3; j++) {
         let a = t * 0.75 + j * 2;
@@ -343,7 +379,7 @@ function drawRanch(o, i) {
         stamp(cowSprite(j, R(sin(t * 5 + j)), sin(t * 1.4 + j * 3) > 0.6, R(sin(t * 4) * 2)), x, y, j === 0);
       }
     }
-    corralFront(p);
+
   }
   let mark = (i === 2 ? -45 : i === 0 ? -53 : -60) + R(2 * sin(3 * t + i));
   oval(0, mark, 12, 12, 1);
@@ -359,4 +395,24 @@ function drawRanch(o, i) {
   } else feedArt(i);
   g.restore();
   return { c, mark };
+}
+
+function ranchWell() {
+  return sprite("well", () => {
+    shadow(1, 1, 17, 6);
+    for (let z of [0, 4, 8]) {
+      block(-8,-8,z,16,16,4,38,37,36);
+      line(0, -z, 0, -z-3, 1);
+    }
+    plane(-6,-6,12,12,12,26);
+    plane(-4,-3,12,6,1,28);
+    for (let u of [-14,12]) box(u,-29,4,22,5);
+    box(-14,-26,30,4,6);
+    line(0,-24,0,-16,7);
+    box(-4,-18,9,6,41);
+    poly(1,-20,-28,0,-39,20,-28,0,-18);
+    poly(19,-18,-28,0,-37,0,-20);
+    poly(17,0,-37,18,-28,0,-20);
+    line(-17,-28,0,-20,20,2);
+  });
 }

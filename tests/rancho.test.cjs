@@ -62,3 +62,27 @@ test("Recargar el rancho conserva el tiempo pendiente y la partida agrícola", (
   assert.equal(run("readSave(farmKey).day"), 7);
   assert.equal(run("Object.keys(readSave(farmKey).soil).length"), 28);
 });
+
+test("Las rutas del rancho cruzan las puertas y terminan dentro de cada corral", () => {
+  const { run } = simulation();
+  run("var window = { addEventListener() {} }, document = window, $ = () => ({}), abs = Math.abs, rand = () => 0");
+  for (const name of ["market", "world", "actions"]) {
+    run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
+  }
+  run("started = true; setupWorld()");
+  assert.equal(run("ranchMap.some(o => o.k === 'pond')"), false);
+  assert.equal(run("blocks[0][[2,7]].k"), "pond");
+  assert.equal(run("blocks[3][[2,7]].k"), "cafe");
+  assert.equal(run("can(11,9,11,8) || can(8,14,7,14) || can(8,14,7,13)"), false);
+  for (const i of [0, 1, 2]) {
+    run("goPen(" + i + ")");
+    assert.equal(run("pending.o.k"), run("pens[" + i + "].k"));
+    if (i < 2) {
+      assert.ok(run("path.some(cell => cell.join() === pens[" + i + "].gate.join())"));
+      assert.equal(run("penAt(...path.at(-1)).k"), run("pending.o.k"));
+    }
+    run("[S.x, S.y] = path.at(-1); pending = null");
+  }
+  run("walk(10,12)");
+  assert.equal(run("pending.o.k"), "well");
+});

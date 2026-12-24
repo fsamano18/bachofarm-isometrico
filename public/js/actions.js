@@ -47,7 +47,7 @@ function face(x, y) {
   dir = !a ? (b > 0 ? 0 : 4) : !b ? 2 : b > 0 ? 1 : 3;
 }
 function can(x, y, u, v) {
-  return free(u, v) && (x === u || y === v || (free(x, v) && free(u, y)));
+  return free(u, v) && passesFence(x, y, u, v) && (x === u || y === v || (free(x, v) && free(u, y)));
 }
 // BFS con diagonales sin atravesar las esquinas de los obstáculos.
 function walk(x, y, o) {
@@ -60,7 +60,7 @@ function walk(x, y, o) {
   if (o && o.k === "house") (targets = [[7, 4]]), (dist = 0);
   const pen = pens.find((p) => p.k === o?.k);
   if (pen) {
-    targets = [pen.gate];
+    targets = [pen.work];
     dist = 0;
   }
   if (o && stalls[o.k]) {
@@ -109,6 +109,7 @@ function interact(x, y, o, k = tool) {
       case "pasture":
       case "coop":
       case "compost":
+        face(o.x - S.x, o.y - S.y);
         tend(pens.findIndex((p) => p.k === o.k));
         break;
       case "sell":
@@ -138,6 +139,7 @@ function interact(x, y, o, k = tool) {
       case "bed":
         startSequence("sleep");
         break;
+      case "well":
       case "pond":
         S.w = 12;
         sound("fill");
@@ -285,7 +287,7 @@ function move(dt) {
         [u, 0],
         [0, v],
       ])
-        if (free(S.x + i, S.y + j)) {
+        if (can(S.x, S.y, S.x + i, S.y + j)) {
           path.push([S.x + i, S.y + j]);
           break;
         }

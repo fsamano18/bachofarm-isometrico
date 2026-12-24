@@ -84,15 +84,18 @@ function drawObj(o, x, y) {
     started &&
     !sequence &&
     vv < y &&
-    vv > y - 58 &&
+    vv > y - (k === "well" ? 38 : 58) &&
     abs(x - u) < (k === "house" ? 48 : 22) &&
-    k !== "pond" &&
+    k !== "pond" && k !== "coop" && k !== "pasture" &&
     k !== "compost" &&
     k !== "exit"
   )
     g.globalAlpha = 0.52;
   let penIndex = pens.findIndex((p) => p.k === k);
-  if (penIndex >= 0) {
+  if (k === "well") {
+    c = ranchWell();
+    stamp(c, 0, 0);
+  } else if (penIndex >= 0) {
     ({ c, mark } = drawRanch(o, penIndex));
   } else if (stalls[k]) {
     c = stallImage(k, lit);
@@ -226,7 +229,7 @@ function render() {
     layer(2, 7, (x, y) => festoon(x - 23, y, 100));
     layer(11, 2, (x, y) => festoon(x - 56, y, 100));
   } else {
-    for (let o of outside) {
+    for (let o of ranching ? ranchMap : outside) {
       let [x, y] = iso(o.x, o.y);
       if (
         ["pine", "oak", "shed", "cafe", "house", "truck"].includes(o.k) &&
@@ -260,13 +263,24 @@ function render() {
     gem(x, y, 20, 10, "#ffffb966");
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
   }
-  for (let o of room ? inside : S.market ? plaza : ranching ? ranchMap : outside)
+  for (let o of room ? inside : S.market ? plaza : ranching ? ranchMap : outside) {
+    if (o.k === "coop" || o.k === "pasture") {
+      const p = pens.find(p => p.k === o.k);
+      layer(o.x, o.y, (x,y) => stamp(ranchFloor(o), x,y), -5);
+      layer(o.x, o.y, (x,y) => {
+        g.save();
+        g.translate(x,y);
+        corralFront(o,p);
+        g.restore();
+      }, 4);
+    }
     layer(
       o.x,
       o.y,
       (x, y) => drawObj(o, x, y),
       o.k === "truck" && sequence === "trip" ? 50 : o.k === "pond" ? -3 : 0,
     );
+  }
   if (sequence !== "trip" || elapsed < 0.54 || elapsed >= 10.6)
     layer(
       px,
