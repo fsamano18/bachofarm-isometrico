@@ -44,7 +44,7 @@ function paintCountryside(left, top, drive) {
       if (bank < 10 && bank > -57) continue;
       // Las copas se extienden hacia arriba hasta cuatro casillas.
       const besideRoad = (j > 16 && i >= drive - 1 && i <= drive + 5) || (i > 16 && j >= 8 && j <= 14);
-      const tall = !besideRoad && n % 100 < 12 + density * 12 && edge > (v > 170 ? 4 : 1);
+      const tall = !S.city && !besideRoad && n % 100 < 12 + density * 12 && edge > (v > 170 ? 4 : 1);
       if (tall || n % 12 === 0) {
         const kind = tall ? ((n >>> 9) % 3 ? "pine" : "oak") : "bush";
         shrubs.push([u, v, kind, (n >>> 20) % 3]);

@@ -82,6 +82,13 @@
     </dialog>
     <div id="hud" hidden>
       <div id="bar" role="group" aria-label="Accesos rápidos" hidden></div>
+      <div id="dpad" role="group" aria-label="Mover al personaje">
+        <button data-dir="up" aria-label="Arriba"></button>
+        <button data-dir="left" aria-label="Izquierda"></button>
+        <button data-dir="right" aria-label="Derecha"></button>
+        <button data-dir="down" aria-label="Abajo"></button>
+      </div>
+      <button id="interact" aria-label="A · Interactuar" title="Interactuar (Espacio)">A</button>
       <div id="needs">
         <button class="panel gauge" id="drink" title="Ir al pozo y beber agua">
           <canvas id="drop" width="16" height="17"></canvas>

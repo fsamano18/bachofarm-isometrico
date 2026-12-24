@@ -47,11 +47,11 @@ function face(x, y) {
   flip = a < 0;
   dir = !a ? (b > 0 ? 0 : 4) : !b ? 2 : b > 0 ? 1 : 3;
 }
-function can(x, y, u, v) {
-  return free(u, v) && gardenPass(x,y,u,v) && passesFence(x, y, u, v) && (x === u || y === v || (free(x, v) && free(u, y)));
+function can(x, y, u, v, ignorePeople = false) {
+  return free(u, v) && (ignorePeople || !pedestrianBlocks(x,y,u,v)) && gardenPass(x,y,u,v) && passesFence(x, y, u, v) && (x === u || y === v || (free(x, v) && free(u, y)));
 }
 // BFS con diagonales sin atravesar las esquinas de los obstáculos.
-function walk(x, y, o, order) {
+function walk(x, y, o, order, ignorePeople = false) {
   if (sequence || mode || !started) return;
   o = o || area()[[x, y]];
   if (!o && !valid(x, y)) return;
@@ -98,12 +98,14 @@ function walk(x, y, o, order) {
       let u = a + i,
         v = b + j,
         k = [u, v].join();
-      if (can(a, b, u, v) && !seen.has(k)) {
+      if (!seen.has(k) && can(a, b, u, v, ignorePeople)) {
         seen.add(k);
         queue.push([u, v, p.concat([[u, v]])]);
       }
     }
   }
+  // Si el único acceso está ocupado, conservar el destino hasta que se libere.
+  if (!ignorePeople && (S.market || S.city)) return walk(x, y, o, order, true);
   fail("No hay paso");
 }
 function fail(s) {
@@ -325,6 +327,10 @@ function move(dt) {
   }
   let a = +(keys.d || keys.arrowright || false) - +(keys.a || keys.arrowleft || false),
     b = +(keys.s || keys.arrowdown || false) - +(keys.w || keys.arrowup || false);
+  if (keys.pad || keys.tap) {
+    [a,b] = keys.pad || keys.tap;
+    delete keys.tap;
+  }
   if (a || b) {
     selection = null;
     pending = null;
@@ -345,6 +351,13 @@ function move(dt) {
     }
   }
   if (path.length) {
+    // Un peatón puede haber entrado en la ruta después del toque.
+    if (pedestrianBlocks(S.x, S.y, ...path[0])) {
+      const [x, y] = path[path.length - 1];
+      if (pending) walk(pending.x, pending.y, pending.o, pending.order);
+      else walk(x, y);
+      return;
+    }
     let [u, v] = path.shift();
     face(u - S.x, v - S.y);
     S.x = u;

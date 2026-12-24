@@ -27,6 +27,7 @@ function pedestrianPose(route, index, time) {
   const duration = (Math.abs(u - x) + Math.abs(v - y)) / (0.86 + (index % 4) * 0.12);
   const leg = duration + 0.85;
   const phase = (time + index * 2.37) % (2 * leg);
+  const reverseTime = time + leg + duration - 2 * Math.min(phase % leg, duration);
   const back = phase >= leg;
   const elapsed = phase % leg;
   const distance = Math.min(elapsed / duration, 1);
@@ -35,6 +36,7 @@ function pedestrianPose(route, index, time) {
     x: x + (u - x) * fraction,
     y: y + (v - y) * fraction,
     back,
+    reverseTime,
     flip: (x === u) !== back,
     step: elapsed >= duration ? 0 : Math.round(Math.sin(elapsed * 10)),
   };
@@ -100,16 +102,61 @@ function walker(id, back, step) {
   );
 }
 
-function walkingVisitors(layer) {
+// Comprobar el segmento completo, incluidas las diagonales entre dos casillas.
+function nearStep(point, x, y, u, v) {
+  const dx = u - x, dy = v - y;
+  const projection = ((point.x - x) * dx + (point.y - y) * dy) / (dx * dx + dy * dy || 1);
+  const k = Math.max(0, Math.min(1, projection));
+  return (point.x - x - k * dx) ** 2 + (point.y - y - k * dy) ** 2 < 0.9 ** 2;
+}
+
+let crowdScene, crowd = [];
+function visitors() {
   const routes = S.city ? pedestrianRoutes.city : pedestrianRoutes.market;
-  routes.concat(pedestrianRoutes.sidewalks).forEach((route, id) => {
-    const pose = pedestrianPose(route, id, t);
+  if (crowdScene !== routes) {
+    crowdScene = routes;
+    crowd = routes.map((route, id) => {
+      let time = 0, pose = pedestrianPose(route, id, time);
+      // Una partida guardada puede reanudarse sobre el punto inicial de un peatón.
+      while (nearStep(pose, S.x, S.y, S.x, S.y)) {
+        time += 0.5;
+        pose = pedestrianPose(route, id, time);
+      }
+      return { route, time, pose };
+    });
+  }
+  return crowd;
+}
+
+function pedestrianBlocks(x, y, u, v) {
+  return (S.market || S.city) && visitors().some(({pose}) => nearStep(pose, x, y, u, v));
+}
+
+function moveVisitors(dt) {
+  visitors().forEach((person, id) => {
+    const next = pedestrianPose(person.route, id, person.time + dt);
+    // Reservar también el destino mientras el avatar está entre dos casillas.
+    if (nearStep(next, px, py, S.x, S.y)) {
+      person.time = person.pose.reverseTime;
+      person.pose = pedestrianPose(person.route, id, person.time);
+    } else {
+      person.time += dt;
+      person.pose = next;
+    }
+  });
+}
+
+function walkingVisitors(layer) {
+  function draw(pose, id) {
     layer(pose.x, pose.y, (x, y) => {
-      g.save();
-      if (hypot(px - pose.x, py - pose.y) < 0.95) g.globalAlpha = 0.4;
       shadow(x, y, 8, 3);
       stamp(walker(id, pose.back, pose.step), x, y, pose.flip);
-      g.restore();
     });
+  }
+  const people = visitors();
+  people.forEach(({pose}, id) => draw(pose, id));
+  pedestrianRoutes.sidewalks.forEach((route, i) => {
+    const id = people.length + i;
+    draw(pedestrianPose(route, id, t), id);
   });
 }

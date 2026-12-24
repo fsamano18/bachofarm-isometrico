@@ -16,6 +16,7 @@ function frame(now) {
       else if (ranching) {
         if (production(workTime)) updateHotbar();
       } else grow(workTime);
+      if (S.city || S.market) moveVisitors(dt);
       move(dt);
       S.time = min(1320, S.time + dt * 2);
       if (t - lastSave > 10) {

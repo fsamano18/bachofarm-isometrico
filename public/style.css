@@ -559,3 +559,86 @@ button,
   #bar.farm canvas { width:clamp(29px,9.8vw,36px); }
   #modal .mill-stock.input { grid-template-columns: repeat(2,1fr); }
 }
+
+/* Cruceta y acción, separadas de la barra de herramientas. */
+#hud { --lift: var(--b); }
+#dpad, #interact {
+  position: fixed;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  bottom: var(--lift);
+}
+#dpad {
+  width: var(--pad-size);
+  height: var(--pad-size);
+  left: var(--x);
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  filter: drop-shadow(0 4px #633119);
+}
+#dpad::before, #dpad::after {
+  content: "";
+  grid-area: 1 / 1 / 4 / 4;
+  clip-path: polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);
+  background: #452718;
+  pointer-events: none;
+}
+#dpad::after { margin: 4px; background: #945029; }
+#dpad button {
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  margin: 4px;
+  background: #eaa254;
+  box-shadow: inset 0 3px #ffdd8c, inset 0 -3px #be682e;
+  clip-path: none;
+  display: grid;
+  place-items: center;
+}
+#dpad button::before {
+  content: "";
+  width: 60%;
+  height: 44%;
+  background: var(--ink);
+  clip-path: polygon(40% 0,60% 0,60% 24%,80% 24%,80% 50%,100% 50%,100% 100%,0 100%,0 50%,20% 50%,20% 24%,40% 24%);
+  rotate: var(--angle);
+}
+#dpad [data-dir=up] { grid-area:1/2; --angle:0deg; }
+#dpad [data-dir=down] { grid-area:3/2; --angle:180deg; }
+#dpad [data-dir=left] { grid-area:2/1; --angle:-90deg; }
+#dpad [data-dir=right] { grid-area:2/3; --angle:90deg; }
+#dpad button.pressed { background:#fff2ad; box-shadow:inset 0 3px #b96432; }
+#interact {
+  right: calc(max(14px, env(safe-area-inset-right)) + 8px);
+  bottom: calc(var(--lift) + 14px);
+  width: calc(var(--pad-size) * .53);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 4px solid #ffce6b;
+  background: #bd412c;
+  color: #fff6c4;
+  font: bold 32px Pixel,monospace;
+  text-shadow: 0 3px #7a2521;
+  box-shadow: inset 0 4px #f67b43, inset 0 -5px #902925, 0 0 0 4px #452718, 0 6px 0 4px #633119;
+  clip-path: none;
+}
+@media (max-width: 720px) {
+  #bar:not([hidden]) ~ #dpad, #bar:not([hidden]) ~ #interact { --lift: calc(var(--b) + 78px); }
+  #hud:not([hidden]) ~ #overlay[hidden] + #note { max-width: 50vw; font-size: 14px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #hud { --pad-size: 108px; }
+  #bar { max-width: calc(100% - 2 * var(--pad-size) - 2 * max(var(--x), env(safe-area-inset-right)) - 12px); }
+  #bar:not([hidden]) ~ #dpad, #bar:not([hidden]) ~ #interact { --lift: var(--b); }
+}
+:root { --pad-size: clamp(108px, 19vmin, 140px); }
+@media (max-width: 520px) and (orientation: portrait) {
+  #hud:not([hidden]) ~ #overlay[hidden] + #note {
+    bottom: calc(var(--b) + var(--pad-size) + 12px);
+    max-width: 86vw;
+  }
+  #hud:not([hidden]):has(#bar:not([hidden])) ~ #overlay[hidden] + #note {
+    bottom: calc(var(--b) + var(--pad-size) + 90px);
+  }
+}

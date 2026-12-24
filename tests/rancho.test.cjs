@@ -21,7 +21,7 @@ function simulation() {
     progress() {},
   });
   const run = (code) => vm.runInContext(code, context);
-  for (const name of ["livestock", "mill", "bakery", "orchard", "roles"]) {
+  for (const name of ["livestock", "mill", "bakery", "orchard", "roles", "pedestrians"]) {
     run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
   }
   run("ranching=true;key=ranchKey;S=initialState(true)");
@@ -583,9 +583,8 @@ test("El mercado reserva cinco cajones y mantiene accesibles la camioneta y los 
   }
 });
 
-test("Los peatones cambian de dirección y caminan por casillas libres sin bloquear al jugador", () => {
+test("Los peatones cambian de dirección y caminan por casillas libres", () => {
   const {run} = citySimulation();
-  run(readFileSync(join(__dirname, "../public/js/pedestrians.js"), "utf8"));
   for (const place of ["market", "city"]) {
     run(`tripTarget="${place}"; arrive()`);
     assert.ok(run(`pedestrianRoutes.${place}.every((route,id) => {
@@ -600,4 +599,37 @@ test("Los peatones cambian de dirección y caminan por casillas libres sin bloqu
       return directions.size===2 && steps.size===3;
     })`));
   }
+});
+
+test("La ciudad deja libres los lugares de las bancas y árboles", () => {
+  const {run} = citySimulation();
+  run('tripTarget="city"; arrive()');
+  assert.ok(run('!city.some(o=>["bench","pine","oak"].includes(o.k))'));
+  assert.ok(run('free(5,11) && free(12,11) && free(1,2) && free(3,1)'));
+});
+
+test("Los peatones evitan al avatar y respetan el destino de su paso", () => {
+  for (const [place,x,y] of [["city",6,12],["market",5,6]]) {
+    const {run} = citySimulation();
+    run(`tripTarget="${place}"; arrive(); px=S.x=${x}; py=S.y=${y}; const people=visitors()`);
+    assert.ok(run(`(()=>{
+      let turned=false;
+      for(let i=0;i<250;i++){
+        moveVisitors(.04);
+        const p=people[0].pose;
+        if(nearStep(p,px,py,S.x,S.y)) return false;
+        turned ||= p.back;
+      }
+      return turned;
+    })()`));
+  }
+});
+
+test("El avatar rodea al peatón aunque ya hubiera iniciado la ruta", () => {
+  const {run} = citySimulation();
+  run('tripTarget="city"; arrive(); px=S.x=5; py=S.y=12');
+  assert.equal(run("can(5,12,4,12)"),false);
+  assert.equal(run("pedestrianBlocks(4,11,5,12)"),true);
+  run("path=[[4,12],[3,12]]; move(.04)");
+  assert.ok(run("path.length && !pedestrianBlocks(S.x,S.y,...path[0]) && path.at(-1).join()==='3,12'"));
 });

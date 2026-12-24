@@ -144,6 +144,7 @@ C.onpointercancel = (e) => {
 };
 C.onpointerleave = () => (hover = null);
 window.onblur = () => {
+  releasePad();
   keys = {};
   pointers.clear();
 };
@@ -166,14 +167,7 @@ window.onkeydown = (e) => {
   if (k === " ") {
     e.preventDefault();
     if (!e.repeat) {
-      const pen = penAt(S.x, S.y);
-      if (pen) return walk(pen.x, pen.y, pen);
-      let x = S.x + fx,
-        y = S.y + fy,
-        targets = [[x, y], [S.x + fx, S.y], [S.x, S.y + fy], ...[...dirs].map(([a, b]) => [S.x + a, S.y + b])];
-      let best = targets.find(([i, j]) => area()[[i, j]] || (onFarm() && S.soil[[i, j]]));
-      if (best && (workshop() || S.market || S.city || ranching || tool !== 0)) walk(...best);
-      else walk(x, y);
+      useNearby();
     }
   }
   if (baking) {
@@ -184,3 +178,67 @@ window.onkeydown = (e) => {
     if (!e.repeat && /^[1-4]$/.test(k)) useRanchTool(+k - 1);
   } else if (onFarm() && /^[1-5]$/.test(k)) select(+k - 1);
 };
+
+
+function useNearby() {
+  if (!started || mode || sequence) return;
+  releasePad();
+  const pen = penAt(S.x, S.y);
+  if (pen) return walk(pen.x, pen.y, pen);
+  let x = S.x + fx,
+    y = S.y + fy,
+    targets = [[x, y], [S.x + fx, S.y], [S.x, S.y + fy], ...[...dirs].map(([a, b]) => [S.x + a, S.y + b])];
+  let best = targets.find(([i, j]) => area()[[i, j]] || (onFarm() && S.soil[[i, j]]));
+  if (best && (workshop() || S.market || S.city || ranching || tool !== 0)) walk(...best);
+  else walk(x, y);
+}
+
+const pad = $("dpad");
+let padPointer = null;
+function releasePad() {
+  padPointer = null;
+  delete keys.pad;
+  delete keys.tap;
+  for (const button of pad.children) button.classList.remove("pressed");
+}
+function steer(a,b) {
+  keys.pad = [a,b];
+  for (const button of pad.children) {
+    const active = {up:b<0,down:b>0,left:a<0,right:a>0};
+    button.classList.toggle("pressed", active[button.dataset.dir]);
+  }
+}
+function steerPointer(e) {
+  if (e.pointerId !== padPointer) return;
+  const rect = pad.getBoundingClientRect();
+  const x = e.clientX - rect.left - rect.width/2;
+  const y = e.clientY - rect.top - rect.height/2;
+  const threshold = max(rect.width*0.09, max(abs(x),abs(y))*0.45);
+  steer(abs(x) >= threshold ? Math.sign(x) : 0, abs(y) >= threshold ? Math.sign(y) : 0);
+}
+pad.onpointerdown = e => {
+  if (mode || sequence || padPointer !== null || e.button !== 0) return;
+  e.preventDefault();
+  padPointer = e.pointerId;
+  pad.setPointerCapture(e.pointerId);
+  steerPointer(e);
+  // Un toque corto debe poder completar un paso entre dos fotogramas.
+  keys.tap = keys.pad;
+};
+pad.onpointermove = steerPointer;
+pad.onpointerup = e => {
+  if (padPointer !== e.pointerId) return;
+  const tap = keys.tap;
+  releasePad();
+  if (tap) keys.tap = tap;
+};
+pad.onpointercancel = pad.onlostpointercapture = e => {
+  if (padPointer === e.pointerId) releasePad();
+};
+pad.onclick = e => {
+  if (e.detail !== 0 || mode || sequence) return;
+  const directions = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  keys.tap = directions[e.target.dataset.dir];
+};
+$("interact").onclick = useNearby;
+document.addEventListener("visibilitychange", releasePad);

@@ -13,32 +13,9 @@ function buildCity() {
   put("townHall", 2, 5, 5, 4);
   put("tavern", 10, 2, 4, 4);
   put("fountain", 9, 8, 3, 3);
-  put("bench", 5, 11, 2);
-  put("bench", 12, 11, 2);
   put("table", 13, 7, 2);
   put("table", 14, 9, 2);
   for (const [k, cells] of [
-    [
-      "oak",
-      [
-        [1, 2],
-        [2, 10],
-        [5, 2],
-        [8, 1],
-        [15, 2],
-        [16, 5],
-        [16, 11],
-      ],
-    ],
-    [
-      "pine",
-      [
-        [3, 1],
-        [1, 4],
-        [16, 4],
-        [16, 3],
-      ],
-    ],
     [
       "bush",
       [
