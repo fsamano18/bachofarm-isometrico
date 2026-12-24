@@ -13,7 +13,7 @@ const ranchTips = [
   "En el mercado venden grano para las gallinas y heno para las vacas.",
   "Recoge el estiércol de ambos corrales en la compostera.",
   "Al dormir termina la producción pendiente. Puedes recogerla al despertar.",
-  "El pozo junto a la compostera repone el agua del rancho.",
+  "El pozo del centro repone el agua del rancho.",
 ];
 const penTiles = new Map();
 function buildRanch() {
@@ -28,10 +28,9 @@ function buildRanch() {
   add("cafe", 1, 6, 3, 3, 3);
   add("bee", 13, 3, 1, 1, 3);
   add("bee", 14, 2, 1, 1, 3);
-  add("well", 10, 12, 1, 1, 3);
+  add("well", 6, 7, 1, 1, 3);
   add("compost", 13, 11, 2, 2, 3);
-  add("lamp", 9, 15, 1, 1, 3);
-  add("lamp", 6, 7, 1, 1, 3);
+  add("lamp", 10, 12, 1, 1, 3);
   for (const [p, x, y, obstacles] of [
     [pens[0], 10, 6, [[10,6],[11,6],[10,7],[11,7],[14,6],[13,7]]],
     [pens[1], 4, 10, [[4,10],[5,10],[7,10],[5,12],[5,13],[6,12],[7,12]]],
@@ -87,7 +86,7 @@ function tend(i) {
   } else if (!herd.feed[i]) {
     fail("Compra " + p.feed.toLowerCase() + " en el mercado.");
   } else if (S.w < 1) {
-    fail("Toca el pozo junto a la compostera para reponer el agua.");
+    fail("Toca el pozo del centro para reponer el agua.");
   } else if (S.e < 4) {
     fail("Necesitas 4 de energía. Descansa o come.");
   } else {

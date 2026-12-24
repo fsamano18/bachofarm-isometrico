@@ -83,7 +83,10 @@ test("Las rutas del rancho cruzan las puertas y terminan dentro de cada corral",
     }
     run("[S.x, S.y] = path.at(-1); pending = null");
   }
-  run("walk(10,12)");
+  assert.equal(run("blocks[3][[10,12]].k"), "lamp");
+  assert.ok(run("free(9,15)"));
+  run("walk(6,7)");
+  assert.equal(run("Math.abs(path.at(-1)[0]-6) + Math.abs(path.at(-1)[1]-7)"), 1);
   assert.equal(run("pending.o.k"), "well");
   run("walk(2,7)");
   assert.equal(run("path.at(-1).join()"), "4,7");
@@ -127,7 +130,7 @@ test("Caminar consume hidratación, beber la restaura y las partidas anteriores 
   run("path=[[8,9]]; move(0.05); S=readSave(ranchKey)");
   assert.equal(state().hydration, 99);
   assert.equal(state().w, 5);
-  run('interact(10,12,{k:"well"})');
+  run('interact(6,7,{k:"well"})');
   assert.equal(state().hydration, 100);
   assert.equal(state().w, 12);
 });
