@@ -19,7 +19,7 @@ function ride() {
   }
   g.save();
   g.translate(-R(a * 160), R(a * 80) + R(drive * sin(44 * t)));
-  const diagonal = milling && !S.market;
+  const diagonal = workshop() && !S.market;
   if (u >= 1 && u < 9.7) puff(39, diagonal ? -15 : -5);
   if (moving) {
     if (diagonal) {
@@ -70,7 +70,7 @@ function scenic() {
   if (elapsed > 6.5) {
     box(W / 2 - 118, H * 0.25, 236, 36, 8);
     label(
-      S.market ? (milling ? "Rumbo al molino" : ranching ? "Rumbo al rancho" : "Rumbo a la granja") : "Rumbo al mercado",
+      S.market ? (baking ? "Rumbo a la panadería" : milling ? "Rumbo al molino" : ranching ? "Rumbo al rancho" : "Rumbo a la granja") : "Rumbo al mercado",
       W / 2,
       H * 0.25 + 25,
       21,
@@ -90,15 +90,17 @@ function drawObj(o, x, y) {
     started &&
     !sequence &&
     vv < y &&
-    vv > y - (k === "windmill" ? 120 : k === "well" ? 38 : 58) &&
-    abs(x - u) < (k === "house" || k === "windmill" ? 48 : 22) &&
+    vv > y - (k === "oven" ? 90 : k === "windmill" ? 120 : k === "well" ? 38 : 58) &&
+    abs(x - u) < (k === "house" || k === "oven" || k === "windmill" ? 48 : 22) &&
     k !== "pond" && k !== "coop" && k !== "pasture" &&
     k !== "compost" &&
     k !== "exit"
   )
     g.globalAlpha = 0.52;
   let penIndex = pens.findIndex((p) => p.k === k);
-  if (milling && millStations.includes(k)) {
+  if (baking && bakeryStations.includes(k)) {
+    ({ c, mark } = drawBakery(k));
+  } else if (milling && millStations.includes(k)) {
     ({ c, mark } = drawMillStation(k, lit));
   } else if (k === "well") {
     c = ranchWell();
@@ -185,7 +187,7 @@ function drawObj(o, x, y) {
       }
     if (k === "lamp" && lit) oval(0, -25, 18, 18, "#ffda8844");
   }
-  if (mark && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
+  if (mark && !bakeryStations.includes(k) && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
     if (abs(u - x) < 18 && abs(vv - 16 - y - mark) < 25) mark = 0;
     else badge(k, 0, mark);
   }
@@ -304,10 +306,10 @@ function render() {
         });
     }
     for (let i = 0; i < 16; i++) {
-      if (milling ? i < millDrive - 1 || i > millDrive : i > 1) layer(i + 0.5, 16.5, (x, y) => fence(x, y, 1), 0.5);
+      if (workshop() ? i < millDrive - 1 || i > millDrive : i > 1) layer(i + 0.5, 16.5, (x, y) => fence(x, y, 1), 0.5);
       if (i !== 8 && i !== 9) layer(16.5, i + 0.5, (x, y) => fence(x, y, -1), 0.5);
     }
-    if (!ranching && !milling) for (let h of hens) layer(h.x, h.y, (x, y) => chicken(x, y, h.d));
+    if (!ranching && !workshop()) for (let h of hens) layer(h.x, h.y, (x, y) => chicken(x, y, h.d));
   }
   // El destino se dibuja sobre el suelo, antes de los personajes de cualquier escena.
   if (selection && !selection.cells) drawSelection();
@@ -366,6 +368,7 @@ function render() {
       for (let j of [-1, 1]) oval(x + j * (2 + sin(t * 14)), y, 1, 2, i % 2 ? 34 : 9);
       rect(x, y, 1, 3, 1);
     }
+  if (baking && onFarm()) drawOvenProgress();
   if (milling && onFarm()) drawMillProgress();
   if (selection?.cells) drawSelection();
   g.restore();

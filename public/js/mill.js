@@ -87,15 +87,17 @@ function packBatch() {
 function tradeMill(kind, i, qty) {
   if (!["sell", "goods", "buy"].includes(kind) || !S.market || !Number.isInteger(qty) || qty < 1) return false;
   if (kind === "buy") {
-    if (!supplies[i]) return false;
-    const cost = supplies[i].price * qty;
+    const item=(baking ? ingredients : supplies)[i];
+    if (!item) return false;
+    const cost = item.price * qty;
     if (S.money < cost) return false;
     S.money -= cost;
-    S.mill.inputs[i] += qty;
+    (baking ? S.bakery : S.mill).inputs[i] += qty;
   } else {
-    if (!recipes[i] || S.stock[i] < qty) return false;
+    const item=(baking ? pastries : recipes)[i];
+    if (!item || S.stock[i] < qty) return false;
     S.stock[i] -= qty;
-    S.money += qty * (kind === "goods" ? recipes[i].city : recipes[i].price);
+    S.money += qty * (kind === "goods" ? item.city : item.price);
     progress(2, qty);
   }
   return true;

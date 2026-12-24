@@ -454,12 +454,6 @@ button,
   background: #93d9da;
   box-shadow: inset 0 3px #d1f8eb, inset 0 -4px #4a9ca3, 0 0 0 3px var(--ink), 0 4px 0 3px #793c21;
 }
-@media (max-width: 680px) {
-  #choices { width: min(92vw,480px); display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
-  #choices button { flex-direction: column; min-width: 0; text-align: center; font-size: clamp(13px,4.5vw,18px); padding: 4px 1px 8px; gap: 2px; }
-  #choices small { white-space: normal; font-size: 11px; }
-  #choices canvas { width: 46px; }
-}
 @media (max-height: 430px) {
   #choices button { min-width: 0; font-size: 15px; }
   #choices canvas { width: 35px; }
@@ -477,3 +471,20 @@ button,
 .mill-recipes canvas { display: block; margin: auto; pointer-events: none; }
 #modal button:disabled { opacity: .5; cursor: default; }
 .missing { color: #ac321a; }
+#baker {
+  background: #ffb49a;
+  box-shadow: inset 0 3px #ffe4ba, inset 0 -4px #cb6345, 0 0 0 3px var(--ink), 0 4px 0 3px #793c21;
+}
+.mill-stock.input { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.mill-stock.input canvas { display:block; margin:auto; }
+@media(max-width:900px) {
+  #choices { display:grid; width:min(93vw,680px); grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  #choices button { min-width:0; flex-direction:column; padding:4px 1px 7px; font-size:clamp(12px,3.4vw,18px); text-align:center; }
+  #choices small { white-space:normal; font-size:11px; }
+  #choices canvas { width:min(10vw,46px,10vh); }
+}
+@media(max-width:480px) and (orientation:portrait) {
+  #choices { grid-template-columns:repeat(2,1fr); }
+  #choices button { flex-direction:row; justify-content:center; font-size:16px; }
+  #choices canvas { width:36px; }
+}

@@ -10,10 +10,12 @@ function frame(now) {
     if (t > toastTime && !$("note").hidden) $("note").hidden = true;
     if (sequence) advance(dt);
     else if (started && !mode) {
-      if (milling) tickMill(dt);
+      const workTime = productionTime(dt);
+      if (baking) tickOven(workTime);
+      else if (milling) tickMill(workTime);
       else if (ranching) {
-        if (production(dt)) updateHotbar();
-      } else grow(dt);
+        if (production(workTime)) updateHotbar();
+      } else grow(workTime);
       move(dt);
       S.time = min(1320, S.time + dt * 2);
       if (t - lastSave > 10) {
@@ -21,7 +23,7 @@ function frame(now) {
         lastSave = t;
       }
     }
-    if (onFarm() && !ranching && !milling)
+    if (onFarm() && !ranching && !workshop())
       for (let h of hens) {
         let x = h.u - h.x,
           y = h.v - h.y;

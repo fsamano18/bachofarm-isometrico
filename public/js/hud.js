@@ -34,7 +34,7 @@ function setupIndicators() {
 }
 function visit(k) {
   if (!started || sequence || mode) return;
-  if (!onFarm()) return notify("Regresa al exterior de tu " + (milling ? "molino" : ranching ? "rancho" : "granja"));
+  if (!onFarm()) return notify("Regresa al exterior de tu " + (baking ? "panadería" : milling ? "molino" : ranching ? "rancho" : "granja"));
   const o = exterior().find(item => item.k === k);
   walk(o.x, o.y, o);
 }
@@ -43,7 +43,7 @@ $("eat").onclick = () => visit("cafe");
 
 function setupHotbar() {
   const bar = $("bar");
-  if (milling) return setupMillBar(bar);
+  if (workshop()) return setupMillBar(bar);
   bar.classList.toggle("ranch", ranching);
   const labels = ranching ? pens.map(p => p.label) : tools;
   labels.forEach((label, i) => {
@@ -66,6 +66,7 @@ function updateHotbar() {
   const bar = $("bar");
   bar.hidden = !onFarm();
   if (bar.hidden) return;
+  if (baking) return updateBakeryBar(bar);
   if (milling) return updateMillBar(bar);
   [...bar.children].forEach((b, i) => {
     if (ranching) {
@@ -101,7 +102,7 @@ function update() {
 function dailyTasks() {
   return (
     "<div>Tareas · +$40</div>" +
-    (milling ? ["Procesar", "Empacar", "Vender"] : ranching ? ["Alimentar", "Recolectar", "Vender"] : ["Cosechar", "Regar", "Vender"])
+    (baking ? ["Hornear","Recoger","Vender"] : milling ? ["Procesar", "Empacar", "Vender"] : ranching ? ["Alimentar", "Recolectar", "Vender"] : ["Cosechar", "Regar", "Vender"])
       .map(
         (s, i) =>
           '<div class="row">' + s + "<span>" + min(S.tasks[i], goals()[i]) + "/" + goals()[i] + "</span></div>",
@@ -125,7 +126,7 @@ function modal(m) {
   path = [];
   pending = null;
   sound("page");
-  if (milling) return millPanel(m);
+  if (workshop()) return millPanel(m);
   if (m === "tools" || m === "seeds") {
     const first = m === "tools" ? 0 : 2;
     $("modal").innerHTML = '<button style="float:right" data-m="">X</button><h2>' +
@@ -212,6 +213,7 @@ function modal(m) {
     if (!shop) html += '<button data-m="trip">Viajar al mercado</button>';
     else if (selling) html += '<button data-i="-1">Vender todo</button>';
   }
+  if (m==="goods") html+=foodMenu();
   $("modal").innerHTML = html;
   $("modal")
     .querySelectorAll("canvas")
@@ -220,7 +222,9 @@ function modal(m) {
 $("overlay").onclick = (e) => {
   let b = e.target.dataset;
   if (e.target === $("overlay")) modal("");
-  else if (milling && e.target.closest("[data-mill]")) millCommand(e.target.closest("[data-mill]").dataset.mill);
+  else if (b.eat !== undefined) taste(+b.eat);
+  else if (baking && e.target.closest("[data-bake]")) bakeryCommand(e.target.closest("[data-bake]").dataset.bake);
+  else if (workshop() && e.target.closest("[data-mill]")) millCommand(e.target.closest("[data-mill]").dataset.mill);
   else if (b.tool !== undefined) {
     const target = mode === "seeds" && seedTarget;
     modal("");

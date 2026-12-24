@@ -55,7 +55,7 @@ function walk(x, y, o, order) {
   if (sequence || mode || !started) return;
   o = o || area()[[x, y]];
   if (!o && !valid(x, y)) return;
-  let work = o || (onFarm() && (S.soil[[x, y]] || (!milling && !ranching && tool === 0 && !road(x, y))));
+  let work = o || (onFarm() && (S.soil[[x, y]] || (!workshop() && !ranching && tool === 0 && !road(x, y))));
   let targets = o ? o.cells : [[x, y]],
     dist = work ? 1 : 0;
   if (o && o.k === "house") (targets = [[7, 4]]), (dist = 0);
@@ -119,6 +119,11 @@ function interact(x, y, o, k = tool, order) {
   face(x - S.x, y - S.y);
   if (o) {
     switch (o.k) {
+      case "oven":
+      case "knead":
+      case "counter":
+        bakeryAction(o.k, order);
+        break;
       case "windmill":
       case "hopper":
       case "mixer":
@@ -137,6 +142,7 @@ function interact(x, y, o, k = tool, order) {
         modal(o.k);
         break;
       case "visitor":
+        if (baking) { notify(pastries[o.v].name+" · "+pastries[o.v].benefit); break; }
         if (milling) {
           notify(["El panadero compra harina.", "El ganadero busca alimento animal.", "El agricultor necesita fertilizante."][o.v]);
           break;
@@ -182,6 +188,7 @@ function interact(x, y, o, k = tool, order) {
         break;
       case "books":
         sound("page");
+        if (baking) { notify("Prepara la masa, usa la pala para hornear y recoge la hornada con la cesta.",5); break; }
         if (milling) { notify("Carga granos en la tolva o estiércol en la mezcladora. Empaca en la mesa.", 5); break; }
         if (ranching) {
           notify(ranchTips[tip++ % ranchTips.length], 4);
@@ -227,7 +234,7 @@ function interact(x, y, o, k = tool, order) {
           }[o.k] || "¡Qué tranquilidad!",
         );
     }
-  } else if (!milling && !ranching && onFarm() && valid(x, y)) {
+  } else if (!workshop() && !ranching && onFarm() && valid(x, y)) {
     let a = S.soil[[x, y]];
     function waterPlot() {
       a.wet = true;
@@ -379,7 +386,7 @@ function reset() {
       : S.inside
         ? 1.44
         : innerHeight > innerWidth * 1.26
-          ? (milling ? 1.14 : 1.52)
+          ? (workshop() ? 1.14 : 1.52)
           : 1
     : 1;
 }
@@ -432,6 +439,7 @@ function advance(dt) {
   }
   if (sequence === "sleep" && at(1.3)) {
     if (ranching) production(Infinity);
+    if (baking) tickOven(Infinity);
     if (milling) tickMill(Infinity);
     S.day++;
     S.time = 480;
@@ -467,11 +475,11 @@ function advance(dt) {
     if (sequence === "trip") {
       reset();
       $("skip").hidden = true;
-      if (!S.market && !milling) panX = min(0.32 * W, max(0, 260 * zoom - W * 0.35));
+      if (!S.market && !workshop()) panX = min(0.32 * W, max(0, 260 * zoom - W * 0.35));
       notify(
         S.market
           ? "Mercado del Valle · Elige un puesto"
-          : milling ? "De vuelta en el molino" : ranching
+          : baking ? "De vuelta en la panadería" : milling ? "De vuelta en el molino" : ranching
             ? "De vuelta en el rancho"
             : "De vuelta en la granja",
         3,

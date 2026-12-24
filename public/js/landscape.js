@@ -421,9 +421,9 @@ function millPickup(door, driver, light, brake, wheel) {
   }, 104, 90, 52, 62);
 }
 function pickup(door, driver, light, brake, wheel, side = false) {
-  if (milling && !S.market && !side) return millPickup(door, driver, light, brake, wheel);
+  if (workshop() && !S.market && !side) return millPickup(door, driver, light, brake, wheel);
   return sprite(
-    "truck" + [door, driver, light, brake, wheel, side, ranching, milling],
+    "truck" + [door, driver, light, brake, wheel, side, ranching, milling, baking],
     () => {
       shadow(0, -2, 39, 9);
       box(0, -32, 39, 23, 24);
@@ -433,8 +433,8 @@ function pickup(door, driver, light, brake, wheel, side = false) {
       box(15, -41, 21, 16, 21);
       for (let j = 0; j < 13; j++) rect(16 + rand(17), -40 + rand(12), 3, 1, 22);
       rect(23, -40, 2, 14, 3);
-      (milling ? millProduct : ranching ? animalProduct : produce)(1, 8, -38);
-      if (!ranching && !milling) produce(2, 14, -37);
+      (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce)(1, 8, -38);
+      if (!ranching && !workshop()) produce(2, 14, -37);
       crate(1, -34);
       box(-37, -22, 75, 17, 24);
       rect(-36, -21, 72, 9, 26);
@@ -581,7 +581,7 @@ function farmer(dir, step, act, breath) {
 function ground(room) {
   if (S.market) return sprite("paving", paving, 800, 460, 400, 210);
   return sprite(
-    "ground" + room + milling,
+    "ground" + room + milling + baking,
     () => {
       if (room) {
         roomFloor();
@@ -602,10 +602,10 @@ function ground(room) {
       for (let i = 1; i <= 16; i++)
         for (let j = 1; j <= 16; j++) {
           let [x, y] = iso(i - 8.5, j - 8.5);
-          const path = milling ? millPath(i,j) : road(i,j);
+          const path = baking ? bakeryPath(i,j) : milling ? millPath(i,j) : road(i,j);
           stamp(tile(path ? "path" : "grass", rand(23)), x, y);
         }
-      const ramp = milling ? millDrive : 1;
+      const ramp = workshop() ? millDrive : 1;
       for (let j = 17; j <= 19; j++)
         for (let i = ramp; i <= ramp + 1; i++) {
           let [x, y] = iso(i - 8.5, j - 8.5);

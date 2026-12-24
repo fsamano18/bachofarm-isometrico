@@ -5,19 +5,19 @@ function millIcon(canvas, kind, i) {
   const prev = g;
   g = ctx(canvas);
   g.translate(14, 14);
-  if (kind === "tool") millToolArt(i);
-  else if (kind === "input") millInput(i, 0, 0);
-  else millProduct(i, 0, 0);
+  if (kind === "tool") (baking ? bakingToolArt : millToolArt)(i);
+  else if (kind === "input") (baking ? ingredientArt : millInput)(i, 0, 0);
+  else (baking ? pastryArt : millProduct)(i, 0, 0);
   g = prev;
 }
 function setupMillBar(bar) {
-  millTools.forEach((name, i) => {
+  (baking ? bakingTools : millTools).forEach((name, i) => {
     const button = document.createElement("button");
     button.title = i + 1 + " · " + name;
     button.setAttribute("aria-label", name);
     button.innerHTML = "<small>" + (i + 1) + '</small><canvas width="28" height="28"></canvas><b></b>';
     millIcon(button.children[1], "tool", i);
-    button.onclick = () => useMillTool(i);
+    button.onclick = () => (baking ? useBakingTool(i) : useMillTool(i));
     bar.append(button);
   });
 }
@@ -51,7 +51,9 @@ function useMillTool(i) {
     }
   } else {
     goMill(["hopper", "mixer", "packing", "windmill"][i], i === 3 ? "tune" : undefined);
-    notify(["Tolva · Trigo y maíz", "Mezcladora · Estiércol", "Mesa de empacado", "Ajustar molino · −4 s"][i]);
+    notify(
+      ["Tolva · Trigo y maíz", "Mezcladora · Estiércol", "Mesa de empacado", "Ajustar molino · −4 s"][i],
+    );
   }
   update();
 }
@@ -82,21 +84,28 @@ function millCommand(command) {
   }
 }
 function millPanel(m) {
-  const { inputs, batch } = S.mill;
+  const { inputs, batch } = baking ? S.bakery : S.mill;
   const shop = !!stalls[m];
   const title = shop
     ? "Mercado del Valle"
-    : m === "production"
-      ? "Producción"
-      : m === "desk"
-        ? "Escritorio del molino"
-        : "Bodega del molinero";
+    : baking
+      ? m === "production"
+        ? "Horno de piedra"
+        : m === "desk"
+          ? "Escritorio del panadero"
+          : "Bodega del panadero"
+      : m === "production"
+        ? "Producción"
+        : m === "desk"
+          ? "Escritorio del molino"
+          : "Bodega del molinero";
   const image = (kind, i) =>
     '<canvas width="28" height="28" data-kind="' + kind + '" data-index="' + i + '"></canvas>';
   const button = (command, text, disabled = false) =>
     '<button data-mill="' + command + '"' + (disabled ? " disabled" : "") + ">" + text + "</button>";
   let html = '<button style="float:right" data-m="">X</button><h2>' + title + "</h2>";
-  html += '<div class="mill-sub">Día ' + S.day + " · " + S.money + " de oro · Alimentación " + S.e + "%</div>";
+  html +=
+    '<div class="mill-sub">Día ' + S.day + " · " + S.money + " de oro · Alimentación " + S.e + "%</div>";
   if (shop) {
     html +=
       '<div class="tabs">' +
@@ -113,7 +122,7 @@ function millPanel(m) {
       "<h3>" +
       (buying ? "Comprar a proveedores" : city ? "Vender excedentes a la ciudad" : "Vender a clientes") +
       "</h3>";
-    (buying ? supplies : recipes).forEach((item, i) => {
+    (buying ? (baking ? ingredients : supplies) : baking ? pastries : recipes).forEach((item, i) => {
       const n = buying ? inputs[i] : S.stock[i],
         price = city ? item.city : item.price;
       const row =
@@ -138,6 +147,8 @@ function millPanel(m) {
             : "") +
         "</div>";
     });
+  } else if (baking) {
+    html += bakeryBody(m, image);
   } else if (m === "production") {
     if (batch) {
       html += "<h3>" + image("output", batch.i) + recipes[batch.i].name + "</h3>";
@@ -223,9 +234,11 @@ function millPanel(m) {
       (onFarm() ? button("mill", "Ir al molino") : "") +
       '<button data-m="trip">Mercado</button></div>';
   }
+  if (milling && m === "buy") html += foodMenu();
   const panel = $("modal");
   panel.innerHTML = html;
   panel.querySelectorAll("canvas").forEach((c) => millIcon(c, c.dataset.kind, +c.dataset.index));
   panel.querySelector('[data-mill="recipe-' + millRecipe + '"]')?.classList.add("chosen");
+  panel.querySelector('[data-bake="recipe-' + bakingRecipe + '"]')?.classList.add("chosen");
   panel.scrollTop = 0;
 }

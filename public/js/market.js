@@ -161,7 +161,7 @@ function merchant(x, y, v) {
 }
 function stallImage(k, lit) {
   return sprite(
-    "shop-" + k + lit + ranching + milling,
+    "shop-" + k + lit + ranching + milling + baking,
     () => {
       let color = stallsColor(k),
         light = k === "sell" ? 19 : k === "goods" ? 26 : 46;
@@ -169,7 +169,7 @@ function stallImage(k, lit) {
       block(-27, -16, 0, 54, 5, 27, 6, 40, 2);
       for (let i = 0; i < 3; i++) {
         block(-26 + i * 18, -14, 18, 16, 8, 7, 41);
-        (milling ? millProduct : ranching ? animalProduct : produce)(i, -6 + i * 18, -36 + i * 9);
+        (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce)(i, -6 + i * 18, -36 + i * 9);
       }
       for (let u of [-26, 23]) for (let v of [-15, 12]) block(u, v, 0, 3, 3, 59, 6, 5, 2);
       merchant(0, -6, k === "sell" ? 0 : k === "goods" ? 1 : 2);
@@ -184,15 +184,16 @@ function stallImage(k, lit) {
           g.save();
           g.translate(x, y);
           g.scale(0.68, 0.68);
-          if (milling) millInput(j, 0, 0);
+          if (baking) ingredientArt(j,0,0);
+          else if (milling) millInput(j, 0, 0);
           else if (ranching) feedArt(j % 2);
           else seedPacket(j);
           g.restore();
-        } else (milling ? millProduct : ranching ? animalProduct : produce)(j, x, y);
+        } else (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce)(j, x, y);
         frontPanel(u, 18, 16, 16, 2, 6);
       }
       block(-32, -3, 0, 12, 12, 11, 6);
-      (milling ? millProduct : ranching ? animalProduct : produce)(k === "buy" ? 0 : 2, -29, -17);
+      (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce)(k === "buy" ? 0 : 2, -29, -17);
       g.translate(0, -15);
       // Toldo de lona a dos aguas, con faldón festoneado.
       for (let j = 0; j < 10; j++) {

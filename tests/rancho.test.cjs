@@ -21,7 +21,7 @@ function simulation() {
     progress() {},
   });
   const run = (code) => vm.runInContext(code, context);
-  for (const name of ["livestock", "mill", "roles"]) {
+  for (const name of ["livestock", "mill", "bakery", "roles"]) {
     run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
   }
   run("ranching=true;key=ranchKey;S=initialState(true)");
@@ -258,4 +258,75 @@ test("El molinero puede llegar a cada estación y a los servicios compartidos", 
   assert.equal(run("[S.x,S.y].join()"),"16,16");
   assert.equal(run("arrive(); [S.x,S.y].join()"),"3,15");
   assert.equal(run("arrive(); [S.x,S.y].join()"),"16,16");
+});
+
+function bakerySimulation() {
+  const sim = simulation();
+  sim.run(`
+    save(); baking=true; ranching=false; key=bakeryKey;
+    S=initialState(false,false,true);
+    var t=0, tool=0, mode="";
+    function updateHotbar() {}
+    function update() {}
+    function modal(m) { mode=m; }
+  `);
+  return sim;
+}
+
+test("Cada receta usa sus ingredientes una vez, se guarda y solo se recoge tras sacar la hornada", () => {
+  for (const [i, inputs, output] of [
+    [0,[5,3,4,4],6],
+    [1,[5,2,3,4],2],
+    [2,[5,3,3,3],3],
+  ]) {
+    const {run,state}=bakerySimulation();
+    const stock=state().stock;
+    run(`bakeryAction("knead",${i}); bakeryAction("knead",${i}); tickOven(100)`);
+    assert.deepEqual(state().bakery.inputs,inputs);
+    assert.equal(state().e,90);
+    assert.equal(state().bakery.batch.stage,"dough");
+    run('bakeryAction("oven"); bakeryAction("oven","wood"); save(); S=readSave(bakeryKey); bakeryAction("oven","wood")');
+    assert.equal(state().bakery.batch.left,run("pastries["+i+"].time")-4);
+    run('tickOven(Infinity); bakeryAction("counter")');
+    assert.deepEqual(state().stock,stock);
+    run('bakeryAction("oven"); bakeryAction("counter"); bakeryAction("counter")');
+    stock[i]+=output;
+    assert.deepEqual(state().stock,stock);
+    assert.equal(state().bakery.batch,null);
+    assert.equal(run("readSave(ranchKey).herd.feed[0]"),3);
+  }
+});
+
+test("Bodega, compras, ventas, alimentación y bonificación de repostería",()=>{
+  const {run,state}=bakerySimulation();
+  assert.equal(run('tradeMill("buy",0,1)'),false);
+  run('S.market=true');
+  assert.equal(run('tradeMill("buy",0,5)'),false);
+  assert.equal(run('tradeMill("buy",0,1)'),true);
+  assert.equal(run('tradeMill("sell",0,1)'),true);
+  assert.equal(run('tradeMill("goods",2,1)'),true);
+  assert.equal(state().money,120-36+8+30);
+  run('S.market=false; S.e=60; taste(0); taste(1)');
+  assert.equal(state().e,95);
+  assert.equal(run("productionTime(1)"),1);
+  run('bakeryAction("knead",0); bakeryAction("oven"); tickOven(productionTime(2))');
+  assert.equal(state().bakery.batch.left,8);
+  assert.equal(state().bonusSeconds,8);
+  run('S.bakery.inputs[0]=0; S.bakery.batch=null');
+  assert.equal(run('canKnead(0)'),false);
+});
+
+test("Las estaciones de la panadería son accesibles y no se solapan con otros objetos",()=>{
+  const {run}=simulation();
+  run("baking=true; ranching=false; S=initialState(false,false,true); var window={addEventListener(){}},document=window,$=()=>({}),abs=Math.abs,rand=()=>0");
+  for (const name of ["market","world","actions"])
+    run(readFileSync(join(__dirname,"../public/js",name+".js"),"utf8"));
+  run("started=true; setupWorld()");
+  assert.ok(run("bakeryMap.every(o=>o.cells.every(c=>area()[c]===o))"));
+  assert.ok(run("free(S.x,S.y)"));
+  for(const k of ["knead","oven","counter","house","cafe","shed","well","truck"]) {
+    run(`{ const o=exterior().find(o=>o.k==="${k}"); walk(o.x,o.y,o); }`);
+    assert.equal(run("pending.o.k"),k);
+    run("if(path.length) [S.x,S.y]=path.at(-1);pending=null");
+  }
 });

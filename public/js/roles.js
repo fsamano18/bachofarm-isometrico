@@ -1,18 +1,21 @@
 "use strict";
-const farmKey = "valle-dorado-v1",
+const bakeryKey = "valle-dorado-panaderia-v1",
+  farmKey = "valle-dorado-v1",
   millKey = "valle-dorado-molino-v1",
   ranchKey = "valle-dorado-rancho-v1";
 const crops = ["Trigo", "Maíz", "Fruta"];
 const tools = ["Pala", "Hoz", ...crops.map((n) => "Semilla de " + n.toLowerCase())];
-const goals = () => (milling ? [2, 2, 2] : ranching ? [2, 2, 2] : [4, 4, 2]);
-let milling = false,
+const workshop = () => baking || milling;
+const goals = () => (workshop() || ranching ? [2, 2, 2] : [4, 4, 2]);
+let baking = false,
+  milling = false,
   ranching = false,
   key = farmKey,
   names = crops,
   buy = [10, 12, 18],
   sell = [25, 30, 45],
   retail = [32, 38, 56];
-function initialState(ranch, mill = false) {
+function initialState(ranch, mill = false, baker = false) {
   let state = {
     day: 1,
     time: 480,
@@ -32,7 +35,11 @@ function initialState(ranch, mill = false) {
     market: false,
     mute: false,
   };
-  if (mill) {
+  if (baker) {
+    state.bakery = { inputs: [6, 3, 4, 4], batch: null };
+    state.seeds = [];
+    state.stock = [2, 1, 1];
+  } else if (mill) {
     state.mill = newMill();
     state.seeds = [];
     state.stock = [1, 1, 1];
@@ -53,6 +60,7 @@ function readSave(slot) {
   try {
     const data = JSON.parse(localStorage.getItem(slot));
     if (!data?.soil || !data.stock || !data.seeds || (slot === ranchKey && !data.herd)) return null;
+    if (slot === bakeryKey && !data.bakery) return null;
     if (slot === millKey && !data.mill) return null;
     if (data.seeds.length === 5) {
       const group = ([a, b, c, d, e]) => [a, b, c + d + e];
@@ -67,7 +75,7 @@ function readSave(slot) {
     return null;
   }
 }
-const slots = [readSave(farmKey), readSave(ranchKey), readSave(millKey)];
+const slots = [readSave(farmKey), readSave(ranchKey), readSave(millKey), readSave(bakeryKey)];
 let S = initialState(false),
   storageWarning = false;
 function save() {
@@ -104,17 +112,18 @@ function relocatePlots(soil) {
 function chooseRole(i) {
   if (started) return;
   const muted = S.mute;
+  baking = i === 3;
   milling = i === 2;
   ranching = i === 1;
-  key = [farmKey, ranchKey, millKey][i];
-  S = slots[i] || initialState(ranching, milling);
-  if (!milling && !ranching) relocatePlots(S.soil);
+  key = [farmKey, ranchKey, millKey, bakeryKey][i];
+  S = slots[i] || initialState(ranching, milling, baking);
+  if (!workshop() && !ranching) relocatePlots(S.soil);
   if (onFarm() && !free(S.x, S.y)) {
     S.x = 8;
     S.y = 10;
   }
   if (soundChanged) S.mute = muted;
-  if (milling) {
+  if (workshop()) {
     tool = 0;
     stalls.buy = "Insumos";
     stalls.goods = "Ciudad";
@@ -145,21 +154,23 @@ function chooseRole(i) {
       ? "Elige un puesto para comprar o vender"
       : S.inside
         ? "Bienvenido a casa"
-        : milling ? "Toca el molino para iniciar un lote" : ranching
+        : baking ? "Prepara la masa con el cuenco" : milling ? "Toca el molino para iniciar un lote" : ranching
           ? "Toca los corrales para dar comida y agua"
           : "Toca al granjero para elegir herramientas y semillas",
     3,
   );
   save();
-  if (milling && !slots[i]) modal("shed");
+  if (workshop() && !slots[i]) modal("shed");
 }
 let soundChanged = false;
 function setupRoles() {
-  for (let i = 0; i < 3; i++) {
-    const b = $(["start", "rancher", "miller"][i]);
+  for (let i = 0; i < slots.length; i++) {
+    const b = $(["start", "rancher", "miller", "baker"][i]);
     let prev = g;
     g = ctx(b.querySelector("canvas"));
-    if (i === 2) {
+    if (i === 3) {
+      bakeryEmblem();
+    } else if (i === 2) {
       millEmblem();
     } else if (i) {
       stamp(cowSprite(false, 0, false, 0), 23, 34);
@@ -173,11 +184,12 @@ function setupRoles() {
     b.querySelector("small").textContent = slots[i] ? "Continuar · Día " + slots[i].day : "Nueva partida";
     b.onclick = () => chooseRole(i);
     function preview() {
-      if (started || i === (milling ? 2 : +ranching)) return;
+      if (started || i === (baking ? 3 : milling ? 2 : +ranching)) return;
       const mute = S.mute;
       ranching = i === 1;
+      baking = i === 3;
       milling = i === 2;
-      S = initialState(ranching, milling);
+      S = initialState(ranching, milling, baking);
       S.mute = mute;
     }
     b.onfocus = preview;
