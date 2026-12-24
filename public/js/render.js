@@ -301,7 +301,9 @@ function render() {
     }
     if (!ranching) for (let h of hens) layer(h.x, h.y, (x, y) => chicken(x, y, h.d));
   }
-  if (!selection && hover && started && !sequence && !mode) {
+  // El destino se dibuja sobre el suelo, antes de los personajes de cualquier escena.
+  if (selection && !selection.cells) drawSelection();
+  if (!selection && hover && started && !sequence && !mode && (hover[0] !== px || hover[1] !== py)) {
     let [x, y] = iso(...hover);
     gem(x, y, 20, 10, "#ffffb966");
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
@@ -354,8 +356,7 @@ function render() {
       for (let j of [-1, 1]) oval(x + j * (2 + sin(t * 14)), y, 1, 2, i % 2 ? 34 : 9);
       rect(x, y, 1, 3, 1);
     }
-  // El marcador queda por encima del avatar y de los demás elementos del mapa.
-  if (selection) drawSelection();
+  if (selection?.cells) drawSelection();
   g.restore();
   if (night()) {
     rect(0, 0, W, H, deep() ? "#24305a66" : "#ff652b33");

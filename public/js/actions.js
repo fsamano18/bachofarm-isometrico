@@ -80,7 +80,10 @@ function walk(x, y, o) {
     if (goal) {
       path = p;
       // El destino transitable puede estar junto al objeto o la parcela.
-      selection = { destination: [a, b], cells: work ? (o ? o.cells : [[x, y]]) : null, remaining: 2.5 };
+      hover = null;
+      selection = work || px !== a || py !== b
+        ? { destination: [a, b], cells: work ? (o ? o.cells : [[x, y]]) : null, remaining: 2.5 }
+        : null;
       pending = work ? { x: goal[0], y: goal[1], o, tool } : null;
       return;
     }
@@ -274,6 +277,8 @@ function move(dt) {
     if (d === 1) {
       px = S.x;
       py = S.y;
+      // La última casilla se reserva antes de que el avatar termine el paso.
+      if (!path.length && !selection?.cells) selection = null;
     }
     if (!pointers.size) {
       let [u, v] = iso(px, py),

@@ -139,3 +139,38 @@ test("Caminar consume hidratación, beber la restaura y las partidas anteriores 
   assert.equal(state().hydration, 100);
   assert.equal(state().w, 12);
 });
+
+test("El rombo desaparece al terminar el último paso en todos los escenarios", () => {
+  const { run } = simulation();
+  run(`
+    var window = { addEventListener() {} }, document = window, $ = () => ({}),
+        abs = Math.abs, min = Math.min, hypot = Math.hypot, rand = () => 0,
+        pointers = { size: 1 }, t = 0, updateHydration = () => {};
+  `);
+  for (const name of ["market", "world", "actions"]) {
+    run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
+  }
+  run("started=true; setupWorld()");
+  for (const scene of ["farm", "ranch", "inside", "market"]) {
+    run(`
+      ranching = "${scene}" === "ranch";
+      S = initialState(ranching);
+      S.inside = "${scene}" === "inside";
+      S.market = "${scene}" === "market";
+      px = S.x = S.inside ? 6 : 8;
+      py = S.y = S.inside ? 6 : 9;
+      hover = [px, py - 2];
+      walk(...hover);
+    `);
+    assert.equal(run("hover"), null);
+    assert.equal(run("selection.cells"), null);
+    run("move(0.1); move(0.2); move(0.1); move(0.1)");
+    assert.ok(run("selection && !path.length && py !== S.y"), scene);
+    run("move(0.2)");
+    assert.equal(run("selection"), null, scene);
+    run("walk(px, py)");
+    assert.equal(run("selection"), null, scene);
+    run("walk(...(S.inside ? [1,2] : S.market ? [3,9] : [4,2]))");
+    assert.ok(run("selection.cells.length > 0"), scene);
+  }
+});
