@@ -19,10 +19,16 @@ function ride() {
   }
   g.save();
   g.translate(-R(a * 160), R(a * 80) + R(drive * sin(44 * t)));
-  if (u >= 1 && u < 9.7) puff(39, -5);
+  const diagonal = milling && !S.market;
+  if (u >= 1 && u < 9.7) puff(39, diagonal ? -15 : -5);
   if (moving) {
-    poly("#fffca27a", -40, -20, -95, -6, -91, 15, -40, -14);
-    for (let i = 0; i < 7; i++) oval(33 + i * 5, -3 + sin(i + t * 8) * 5, 4, 3, "#ffda8890");
+    if (diagonal) {
+      for (const x of [-38,-18]) {
+        const y = -8 + (x+38)/2;
+        poly("#fffca27a", x,y-2, x-56,y+18, x-40,y+32, x,y+2);
+      }
+    } else poly("#fffca27a", -40, -20, -95, -6, -91, 15, -40, -14);
+    for (let i = 0; i < 7; i++) oval(33 + i * 5, (diagonal ? -6 - i * 2.5 : -3) + sin(i + t * 8) * 5, 4, 3, "#ffda8890");
   }
   stamp(pickup(open, drive, u > 1.85 && u < 10, u > 9.25 && u < 10.4, moving && floor(t * 15) % 2 === 1), 0, 0);
   g.restore();

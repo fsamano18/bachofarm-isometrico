@@ -344,7 +344,84 @@ function prop(k, lit) {
     }
   });
 }
+// El eje de la caja sigue la rampa del molino, con pendiente de −1/2.
+function millPickup(door, driver, light, brake, wheel) {
+  return sprite("millPickup" + [door, driver, light, brake, wheel], () => {
+    // u avanza hacia la batea, v hacia la puerta del conductor.
+    function block(u, v, z, length, width, height, top, front, side) {
+      const x = u + v, y = (v - u) / 2 - z;
+      pane(x, y, 1, width, height, front);
+      pane(x + width, y + width / 2, -1, length, height, side);
+      poly(top, x,y, x+length,y-length/2, x+length+width,y+(width-length)/2, x+width,y+width/2);
+    }
+    poly("#39233355", -43,8, 13,-20, 47,-3, -9,25);
+    oval(-30, -4, 6, 8, 0);
+    block(-28,-14,21,56,28,15,24,0,0);
+    block(-27,-13,20,54,26,13,27,26,25);
+    pane(-14,3,-1,42,3,8);
+    block(5,-14,23,23,28,7,5,3,2);
+    for (const z of [30,36]) block(5,-14,z,23,2,4,6,3,4);
+    block(10,-10,34,15,20,11,7,6,42);
+    block(16,-10,35,2,20,12,4,3,3);
+    for (const z of [29,35]) block(5,12,z,23,2,4,6,3,3);
+    for (const x of [20,38]) rect(x, -32-(x-20)/2, 3, 15, 2);
+    pane(37,-29,-1,5,7,brake ? 20 : 17);
+    block(-15,-13,40,20,26,20,24,24,24);
+    pane(-26,-37,1,22,15,29);
+    pane(-25,-36,1,20,10,30);
+    line(-24,-32,-20,-34,31,2);
+    pane(0,-28,-1,16,14,29);
+    pane(1,-27,-1,14,10,30);
+    line(-20,-28,-14,-31,31,2);
+    line(4,-22,10,-25,31,2);
+    if (driver) {
+      oval(-13,-22,4,4,35);
+      oval(-13,-27,8,2,6);
+      rect(-17,-32,9,5,7);
+      rect(-17,-29,9,2,18);
+      rect(-15,-23,1,2,0);
+    }
+    block(-17,-15,44,24,30,5,1,1,1);
+    block(-16,-14,44,22,28,4,9,8,7);
+    block(-28,-14,22,13,28,3,28,26,25);
+    line(-42,-8,-15,5,24);
+    line(-42,-15,-30,-21,24);
+    line(-42,-15,-14,-1,24);
+    line(-42,-15,-42,-2,24);
+    pane(-41,-12,1,26,9,8);
+    pane(-35,-9,1,14,9,0);
+    for (const y of [-8,-5,-2]) pane(-34,y,1,12,1,39);
+    for (const x of [-41,-21]) {
+      const y = -12+(x+41)/2;
+      pane(x,y,1,6,7,1);
+      pane(x+1,y+1,1,4,5,light ? 23 : 6);
+      rect(x+2,y+3,2,2,9);
+    }
+    block(-30,-15,9,4,30,4,39,36,0);
+    for (const x of [0,32]) {
+      const y = 6 - x/2;
+      oval(x,y-2,9,10,24);
+      oval(x,y,8,9,0);
+      oval(x+1,y,5,6,36);
+      oval(x+1,y,3,4,39);
+      rect(x+(wheel ? 2 : -1),y-1,2,2,37);
+    }
+    if (door) {
+      pane(0,-28,1,16,28,1);
+      pane(1,-27,1,14,26,26);
+      pane(2,-26,1,12,12,25);
+      pane(1,-12,1,14,3,8);
+      rect(11,-3,4,2,24);
+    } else {
+      pane(0,-13,-1,17,17,26);
+      pane(0,-12,-1,17,3,8);
+      rect(11,-14,5,2,24);
+      rect(17,-37,2,33,24);
+    }
+  }, 104, 90, 52, 62);
+}
 function pickup(door, driver, light, brake, wheel, side = false) {
+  if (milling && !S.market && !side) return millPickup(door, driver, light, brake, wheel);
   return sprite(
     "truck" + [door, driver, light, brake, wheel, side, ranching, milling],
     () => {

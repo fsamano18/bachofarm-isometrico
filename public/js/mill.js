@@ -42,7 +42,7 @@ function buildMill() {
   put("hopper", 6, 11, 2, 2);
   put("mixer", 10, 6, 2, 2);
   put("packing", 11, 11, 2, 2);
-  put("truck", millDrive, 14, 2, 2);
+  put("truck", millDrive, 15, 2, 2);
   put("well", 6, 7);
   put("lamp", 5, 10);
   put("lamp", 13, 8);
