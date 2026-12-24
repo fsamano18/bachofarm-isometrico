@@ -5,14 +5,14 @@ let seedTarget,
 function chooseSeed(x, y, k) {
   seedTarget = [x, y];
   if (k >= 1 && k <= 3) seedChoice = k - 1;
-  enrichSeed = k === 4 && S.fertilizer > 0;
+  enrichSeed = false;
   modal("seeds");
 }
 function farmIcon(canvas, kind, i) {
   const old = g;
   g = ctx(canvas);
   g.translate(14, 14);
-  if (kind === "tool" && (i === 0 || i === 5)) toolArt(i === 0 ? 0 : 1);
+  if (kind === "tool" && (i === 0 || i === 4)) toolArt(i === 0 ? 0 : 1);
   else if (kind === "crop") produce(i, 0, 0);
   else {
     const n = kind === "tool" ? i - 1 : i;
@@ -38,13 +38,11 @@ function farmPanel(m) {
       seeds: "Huerto · Siembra",
       tools: "Herramientas",
       shed: "Bodega del agricultor",
-      depot: "Depósito de cosecha",
       nursery: "Vivero de la ciudad",
       surplus: "Venta a la ciudad",
     }[m] || "Mercado del Valle";
   let html = `<button style="float:right" data-m="">X</button><h2>${title}</h2>
     <div class="mill-sub">Día ${S.day} · ${S.money} de oro · Alimentación ${S.e}%</div>`;
-  const pendingCount = S.harvest.reduce((a, b) => a + b, 0);
   if (m === "tools") {
     tools.forEach((n, i) => {
       html +=
@@ -77,34 +75,21 @@ function farmPanel(m) {
     if (!S.w || S.e < 2) html += "<p>Faltan recursos para regar. Toca la parcela después de reponerlos.</p>";
     html += button("sow", "Sembrar " + crops[i].toLowerCase(), missing);
     if (missing || !S.fertilizer) html += ' <button data-m="trip">Comprar insumos</button>';
-  } else if (m === "shed" || m === "depot") {
-    if (m === "shed") {
-      html +=
-        "<h3>Insumos</h3>" +
-        items("input", farmInputs.slice(0, 4), farmAmounts()) +
-        "<h3>Cosechas en bodega</h3>" +
-        items("crop", crops, S.stock) +
-        '<div class="mill-item">' +
-        picture("input", 4) +
-        "<span>Pan ×" +
-        S.bread +
-        "<small>+35 de alimentación</small></span>" +
-        button("bread", "Comer", !S.bread || S.e >= 100) +
-        "</div>";
-      html += "<p>Agua " + S.w + "/12 · Depósito " + pendingCount + "</p>";
-      if (onFarm())
-        html +=
-          '<div class="tabs">' +
-          button("visit", "Ir al depósito") +
-          '<button data-m="trip">Viajar</button></div>';
-    } else {
-      html +=
-        "<h3>Recién cosechado</h3>" +
-        items("crop", crops, S.harvest) +
-        "<p>Traslada la cosecha a la bodega antes de venderla.</p>" +
-        button("store", "Trasladar todo", !pendingCount) +
-        ' <button data-m="shed">Ver bodega</button>';
-    }
+  } else if (m === "shed") {
+    html +=
+      "<h3>Insumos</h3>" +
+      items("input", farmInputs.slice(0, 4), farmAmounts()) +
+      "<h3>Cosechas en bodega</h3>" +
+      items("crop", crops, S.stock) +
+      '<div class="mill-item">' +
+      picture("input", 4) +
+      "<span>Pan ×" +
+      S.bread +
+      "<small>+35 de alimentación</small></span>" +
+      button("bread", "Comer", !S.bread || S.e >= 100) +
+      "</div>";
+    html += "<p>Agua " + S.w + "/12</p>";
+    if (onFarm()) html += '<button data-m="trip">Viajar</button>';
   } else {
     const buying = m === "buy" || m === "nursery",
       direct = m === "sell";
@@ -133,8 +118,6 @@ function farmPanel(m) {
         "</div>";
     });
     if (!buying) html += button("all", "Vender todo", !S.stock.some(Boolean));
-    if (pendingCount)
-      html += "<p>Hay " + pendingCount + " unidades pendientes de traslado en el depósito.</p>";
     if (m === "buy") html += foodMenu();
     if (S.city) html += ' <button data-m="townHall">Ayuntamiento</button>';
   }
@@ -160,19 +143,11 @@ function farmCommand(command) {
     modal("");
     return walk(...seedTarget, null, { sow: seedChoice, enrich: enrichSeed });
   }
-  if (op === "visit") {
-    modal("");
-    const o = outside.find((o) => o.k === "depot");
-    return walk(o.x, o.y, o);
-  }
   if (op === "bread") {
     if (!S.bread || S.e >= 100) return;
     S.bread--;
     S.e = min(100, S.e + 35);
     sound("meal");
-  } else if (op === "store") {
-    if (!storeHarvest()) return;
-    sound("pick");
   } else if (op === "trade" || op === "all") {
     if (!farmTrade(mode, op === "all" ? -1 : +id, op === "all" ? 1 : +count)) return;
     sound("coin");
@@ -195,29 +170,6 @@ function gardenFence(x, y, d) {
     rect(u - 1, v - 10, 2, 9, 6);
     rect(u - 1, v - 11, 3, 2, 8);
   }
-}
-function depotArt(amounts) {
-  const visible = amounts.map((n) => n > 0);
-  return sprite("depot" + visible, () => {
-    shadow(0, 1, 30, 10);
-    block(-19, -10, 0, 38, 20, 5, 6, 40, 2);
-    for (let i = 0; i < 4; i++) plane(-18, -9 + i * 5, 5, 36, 1, 41);
-    for (let j = 0; j < 2; j++) {
-      if (!visible[j]) continue;
-      const x = j * 13 - 10,
-        y = j * 6 - 22;
-      millProduct(0, x, y);
-      rect(x - 8, y, 17, 6, j ? 13 : 4);
-      if (j) cob(x, y + 5, 4);
-      else ear(x, y + 4, 3);
-    }
-    if (visible[2]) produce(2, 12, -14);
-    crate(1, -9);
-    for (let j = 0; j < 3; j++) if (visible[2]) berry(5 + j * 7, -10 - (j % 2) * 3);
-    box(-20, -17, 12, 13, 24);
-    line(-17, -8, -12, -14, 8, 2);
-    line(-17, -14, -12, -8, 8, 2);
-  });
 }
 function drawGrowth() {
   for (const [cell, a] of Object.entries(S.soil)) {

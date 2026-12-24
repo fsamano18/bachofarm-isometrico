@@ -79,7 +79,6 @@ function setupWorld() {
   add("well", 10, 7);
   buildMill();
   buildBakery();
-  add("depot",5,7,2,1);
 }
 const onFarm = () => !S.inside && !S.market && !S.city;
 const area = () => blocks[S.city ? 6 : S.market ? 2 : S.inside ? 1 : baking ? 5 : milling ? 4 : ranching ? 3 : 0],

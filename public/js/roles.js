@@ -4,7 +4,7 @@ const bakeryKey = "valle-dorado-panaderia-v1",
   millKey = "valle-dorado-molino-v1",
   ranchKey = "valle-dorado-rancho-v1";
 const crops = ["Trigo", "Maíz", "Fruta"];
-const tools = ["Pala", ...farmInputs.slice(0,4), "Hoz"];
+const tools = ["Pala", ...farmInputs.slice(0, 3), "Hoz"];
 const workshop = () => baking || milling;
 const goals = () => (workshop() || ranching ? [2, 2, 2] : [4, 4, 2]);
 let baking = false,
@@ -48,7 +48,6 @@ function initialState(ranch, mill = false, baker = false) {
   else {
     state.fertilizer=2;
     state.bread=3;
-    state.harvest=[0,0,0];
     state.stock=[1,1,1];
     for (let [left,right] of farmBeds) for(let x=left;x<=right;x++)
       for (let y = 10; y <= 13; y++) {
@@ -77,7 +76,11 @@ function readSave(slot) {
     if(slot===farmKey){
       data.fertilizer ??= 2;
       data.bread ??= 3;
-      data.harvest ??= [0,0,0];
+      // Integra las cosechas pendientes de las partidas con depósito.
+      if (Array.isArray(data.harvest)) {
+        data.stock = data.stock.map((n, i) => n + (data.harvest[i] ?? 0));
+        delete data.harvest;
+      }
     }
     if (!Number.isFinite(data.hydration)) data.hydration = 100;
     data.city = !!data.city && !data.inside;
@@ -173,7 +176,7 @@ function chooseRole(i) {
     stalls.buy = "Alimento";
   }
   if (isFarmer()) {
-    tool=5;
+    tool = 4;
     stalls.buy="Insumos";
     stalls.goods="Ciudad";
   }

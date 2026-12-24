@@ -198,9 +198,6 @@ function interact(x, y, o, k = tool, order) {
         sound("fill");
         notify("Agua repuesta · 12/12");
         break;
-      case "depot":
-        modal("depot");
-        break;
       case "shed":
         modal("shed");
         break;
@@ -220,7 +217,7 @@ function interact(x, y, o, k = tool, order) {
           [
             "El riego permite madurar en unos 18 segundos.",
             "Toca el estanque para reponer el agua.",
-            "Toca un cultivo maduro para llevarlo al depósito.",
+            "Toca un cultivo maduro para llevarlo a la bodega.",
             "Descansa en el sofá para recuperar energía.",
             "Toca una planta seca para regarla.",
           ][tip++ % 5],
@@ -268,9 +265,9 @@ function interact(x, y, o, k = tool, order) {
       progress(1);
     }
     if (a && a.i >= 0 && a.s === 3) {
-      notify("+1 " + names[a.i] + " · Depósito de cosecha");
+      notify("+1 " + names[a.i] + " · Bodega");
       collectPlot(a);
-      tool=5;
+      tool = 4;
       action = 2;
       actionEnd = t + 0.5;
       sound("pick");

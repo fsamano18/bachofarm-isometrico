@@ -6,7 +6,7 @@ const farmSources = ["Ciudad", "Ciudad", "Ciudad", "Molinero", "Panadero"];
 const cityPrices = [20, 24, 36];
 const buyers = ["Molinero", "Molinero", "Panadero"];
 const farmAmounts = () => [...S.seeds, S.fertilizer, S.bread];
-const farmCount = (i) => (i >= 1 && i <= 4 ? farmAmounts()[i - 1] : "");
+const farmCount = (i) => (i >= 1 && i <= 3 ? S.seeds[i - 1] : "");
 const growRate = (plot) => (plot.fertilized ? 1.5 : 1);
 const farmBeds = [
   [4, 7],
@@ -54,17 +54,9 @@ function sowPlot(plot, i, enrich) {
 }
 function collectPlot(a) {
   if (a.i < 0 || a.s !== 3) return false;
-  S.harvest[a.i]++;
+  S.stock[a.i]++;
   Object.assign(a, { i: -1, s: 0, progress: 0, wet: false, fertilized: false });
   progress(0);
-  return true;
-}
-function storeHarvest() {
-  if (!isFarmer() || !onFarm() || !S.harvest.some(Boolean)) return false;
-  S.harvest.forEach((n, i) => {
-    S.stock[i] += n;
-    S.harvest[i] = 0;
-  });
   return true;
 }
 function farmTrade(place, i, n) {

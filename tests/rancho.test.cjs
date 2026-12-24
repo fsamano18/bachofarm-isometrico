@@ -431,11 +431,13 @@ test("Huerto accesible por las entradas, sin trabajar a través de la cerca", ()
     assert.equal(run("pending && [pending.x,pending.y].join()"), cell);
     assert.ok(run("gardenPass(...(path.at(-1)||[S.x,S.y]),pending.x,pending.y)"));
   }
-  run("walk(5,7)");
-  assert.equal(run("pending.o.k"), "depot");
+  assert.ok(run("free(5,7) && free(6,7)"));
+  assert.equal(run("tools.length"), 5);
+  assert.equal(run("tools[4]"), "Hoz");
+  assert.equal(run("farmCount(4)"), "");
 });
 
-test("El fertilizante acelera solo la parcela elegida y el depósito evita duplicar cosechas", () => {
+test("El fertilizante acelera solo la parcela elegida y la cosecha entra una vez en bodega", () => {
   const {run, state} = farmSimulation();
   run('const fruit=S.soil["7,12"], grain=S.soil["7,13"]');
   assert.ok(run("sowPlot(fruit,2,true)"));
@@ -452,10 +454,6 @@ test("El fertilizante acelera solo la parcela elegida y el depósito evita dupli
   assert.ok(!run("collectPlot(fruit)"));
   run("grow(6);save();S=readSave(key)");
   assert.equal(state().soil["7,13"].s, 3);
-  assert.deepEqual(state().harvest, [0,0,1]);
-  assert.deepEqual(state().stock, [1,1,1]);
-  assert.ok(run("storeHarvest()"));
-  assert.ok(!run("storeHarvest()"));
   assert.deepEqual(state().stock, [1,1,2]);
 });
 
@@ -482,9 +480,18 @@ test("Las partidas y dotaciones antiguas conservan sus semillas, parcelas y cose
   const {run, state} = farmSimulation();
   run('localStorage.setItem(settingsKey+"-0","[90,2,0,6,7,8,9]"); S=newGame(0)');
   const original = state();
-  run("delete S.harvest;delete S.fertilizer;delete S.bread;save();S=readSave(key)");
+  run("delete S.fertilizer;delete S.bread;save();S=readSave(key)");
   assert.deepEqual(state(), original);
   assert.deepEqual(state().stock, [7,8,9]);
   assert.deepEqual(state().seeds, [2,0,6]);
   assert.ok(!run('sowPlot(S.soil["7,12"],1,true)'));
+});
+
+test("La bodega incorpora el antiguo depósito una sola vez al cargar", () => {
+  const {run, state} = farmSimulation();
+  run("S.harvest=[2,3,4];save();S=readSave(key)");
+  assert.deepEqual(state().stock, [3,4,5]);
+  assert.equal(state().harvest, undefined);
+  run("save();S=readSave(key)");
+  assert.deepEqual(state().stock, [3,4,5]);
 });

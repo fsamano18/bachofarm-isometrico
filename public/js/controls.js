@@ -43,7 +43,7 @@ function click(x, y) {
     for (let h of hits) {
       if (
         h.mark &&
-        ((h.o.k === "depot" || stalls[h.o.k] || townBuildings[h.o.k])
+        ((stalls[h.o.k] || townBuildings[h.o.k])
           ? abs(u - h.x) < (townBuildings[h.o.k] ? 46 : 33) && abs(v - h.y - h.mark) < 12
           : hypot(u - h.x, v - h.y - h.mark) < 14)
       ) {
@@ -180,5 +180,5 @@ window.onkeydown = (e) => {
     if (!e.repeat && /^[1-5]$/.test(k)) useMillTool(+k - 1);
   } else if (ranching) {
     if (/^[1-3]$/.test(k)) goPen(+k - 1);
-  } else if (onFarm() && /^[1-6]$/.test(k)) select(+k - 1);
+  } else if (onFarm() && /^[1-5]$/.test(k)) select(+k - 1);
 };

@@ -104,15 +104,6 @@ function drawObj(o, x, y) {
     ({ c, mark } = drawBakery(k));
   } else if (milling && millStations.includes(k)) {
     ({ c, mark } = drawMillStation(k, lit));
-  } else if (k === "depot") {
-    c = depotArt(S.harvest);
-    stamp(c,0,0);
-    if (!sequence && (abs(u - x) > 38 || abs(vv - y + 22) > 25)) {
-      mark = S.harvest.some(Boolean) ? -45 : -34;
-      box(-26, mark - 8, 53, 15, 5);
-      label("Depósito", 0, mark + 3, 10, 9);
-      if (S.harvest.some(Boolean)) star(30,mark+R(sin(3*t)*2),22,4);
-    }
   } else if (k === "well") {
     c = ranchWell();
     stamp(c, 0, 0);
@@ -198,7 +189,7 @@ function drawObj(o, x, y) {
       }
     if (k === "lamp" && lit) oval(0, -25, 18, 18, "#ffda8844");
   }
-  if (mark && k !== "depot" && !townBuildings[k] && !bakeryStations.includes(k) && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
+  if (mark && !townBuildings[k] && !bakeryStations.includes(k) && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
     if (abs(u - x) < 18 && abs(vv - 16 - y - mark) < 25) mark = 0;
     else badge(k, 0, mark);
   }
