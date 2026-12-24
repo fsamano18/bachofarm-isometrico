@@ -233,8 +233,10 @@ function drawMillStation(k, lit) {
   }
   const mark = (k === "packing" ? -54 : -62) + R(2 * sin(t * 3));
   const ready = k === "packing" && S.mill.batch?.left === 0;
-  oval(0, mark, 13, 13, 1);
-  oval(0, mark, 12, 12, ready ? 22 : 8);
+  if (k !== "packing") {
+    oval(0, mark, 13, 13, 1);
+    oval(0, mark, 12, 12, 8);
+  }
   g.save();
   g.translate(0, mark);
   g.scale(0.8, 0.8);

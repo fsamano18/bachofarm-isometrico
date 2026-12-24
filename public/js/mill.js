@@ -44,7 +44,6 @@ function buildMill() {
   put("packing", 11, 11, 2, 2);
   put("truck", millDrive, 15, 2, 2);
   put("well", 6, 7);
-  put("lamp", 5, 10);
   put("lamp", 13, 8);
   put("table", 14, 6, 2, 1);
   put("pine", 16, 12);
