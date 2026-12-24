@@ -187,7 +187,6 @@ function drawObj(o, x, y) {
 // Los vértices siguen la proyección del mapa incluso al desplazar o ampliar la cámara.
 function drawSelection() {
   const { destination, cells, remaining } = selection;
-  const [x, y] = iso(...destination);
   g.save();
   g.globalAlpha = min(1, remaining * 2);
   // Marco dorado alrededor de la base completa del objeto seleccionado.
@@ -200,14 +199,16 @@ function drawSelection() {
         line(u - 1, v - 1, u - 1 + j * 10, v - 1 - j * 5, color, width);
       }
     }
+    g.restore();
+    return;
   }
-  // Engrosar el contorno al reducir el mapa para que sobreviva al escalado móvil.
-  const stroke = min(6, max(3, Math.ceil(2 / (scale * zoom))));
+  const [x, y] = iso(...destination);
+  const stroke = scale * zoom < 1 ? 2 : 1;
   const radius = 20 + R(sin(t * 5)) * 2;
-  for (const [color, width] of [[1, stroke + 4], [9, stroke]]) {
-    const offset = floor(width / 2);
+  gem(x, y, radius, radius / 2, "#ffdf3826");
+  for (const offset of [1, 0]) {
     for (const i of [-1, 1]) for (const j of [-1, 1])
-      line(x + i * radius - offset, y - offset, x - offset, y + j * radius / 2 - offset, color, width);
+      line(x + i * radius, y + offset, x, y + j * radius / 2 + offset, offset ? 1 : 9, stroke);
   }
   // La flecha apunta al destino sin cubrir al personaje cuando se acerca.
   if (hypot(px - destination[0], py - destination[1]) > 1) {
@@ -300,13 +301,7 @@ function render() {
     }
     if (!ranching) for (let h of hens) layer(h.x, h.y, (x, y) => chicken(x, y, h.d));
   }
-  if (selection) {
-    const [x, y] = iso(...selection.destination);
-    g.save();
-    g.globalAlpha = min(1, selection.remaining * 2);
-    gem(x, y, 20, 10, "#ffdf3888");
-    g.restore();
-  } else if (hover && started && !sequence && !mode) {
+  if (!selection && hover && started && !sequence && !mode) {
     let [x, y] = iso(...hover);
     gem(x, y, 20, 10, "#ffffb966");
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
@@ -352,7 +347,6 @@ function render() {
     );
   queue.sort((a, b) => a[0] - b[0]);
   for (let q of queue) q[1]();
-  if (selection) drawSelection();
   if (!room)
     for (let i = 0; i < 9; i++) {
       let x = sin(i * 7) * 175 + cos(t + i) * 25,
@@ -360,6 +354,8 @@ function render() {
       for (let j of [-1, 1]) oval(x + j * (2 + sin(t * 14)), y, 1, 2, i % 2 ? 34 : 9);
       rect(x, y, 1, 3, 1);
     }
+  // El marcador queda por encima del avatar y de los demás elementos del mapa.
+  if (selection) drawSelection();
   g.restore();
   if (night()) {
     rect(0, 0, W, H, deep() ? "#24305a66" : "#ff652b33");
