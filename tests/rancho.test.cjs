@@ -21,7 +21,7 @@ function simulation() {
     progress() {},
   });
   const run = (code) => vm.runInContext(code, context);
-  for (const name of ["livestock", "roles"]) {
+  for (const name of ["livestock", "mill", "roles"]) {
     run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
   }
   run("ranching=true;key=ranchKey;S=initialState(true)");
@@ -185,5 +185,71 @@ test("El rombo desaparece al terminar el último paso en todos los escenarios", 
     assert.equal(run("selection"), null, scene);
     run("walk(...(S.inside ? [1,2] : S.market ? [3,9] : [4,2]))");
     assert.ok(run("selection.cells.length > 0"), scene);
+  }
+});
+
+function millSimulation() {
+  const sim = simulation();
+  sim.run("save(); milling=true; ranching=false; key=millKey; S=initialState(false,true); var t=0; function updateHotbar() {}");
+  return sim;
+}
+
+test("El molino descuenta los ingredientes de cada receta y entrega un solo saco por lote", () => {
+  const {run,state} = millSimulation();
+  for (const i of [0,1,2]) {
+    assert.equal(run("startBatch("+i+")"), true);
+    const before = state();
+    assert.equal(run("startBatch(0) || packBatch()"), false);
+    assert.deepEqual(state(),before);
+    run("tickMill(30)");
+    assert.equal(run("packBatch()"), true);
+    assert.equal(run("packBatch()"), false);
+  }
+  assert.deepEqual(state().mill.inputs,[3,2,2,3]);
+  assert.deepEqual(state().stock,[2,2,2]);
+  assert.equal(state().e,70);
+  run("S.mill.inputs[1]=1");
+  assert.equal(run("startBatch(1)"), false);
+  run("S.e=9");
+  assert.equal(run("startBatch(0)"), false);
+});
+
+test("El ajuste del molino se guarda y no se puede repetir en el mismo lote", () => {
+  const {run,state} = millSimulation();
+  run('startBatch(1);tickMill(2);millStation("windmill","tune");save();S=readSave(millKey)');
+  assert.equal(state().mill.batch.left,10);
+  run('millStation("windmill","tune")');
+  assert.equal(state().mill.batch.left,10);
+  assert.equal(run("readSave(ranchKey).herd.feed[0]"),3);
+  run("tickMill(Infinity); S=readSave(millKey)");
+  assert.equal(run("packBatch()"),true);
+});
+
+test("Los proveedores, los clientes y la ciudad respetan el saldo y las existencias", () => {
+  const {run,state} = millSimulation();
+  assert.equal(run('tradeMill("buy",0,1)'),false);
+  run("S.market=true");
+  assert.equal(run('tradeMill("buy",1,15)'),false);
+  assert.equal(run('tradeMill("buy",2,5)'),true);
+  assert.equal(run('tradeMill("sell",1,1)'),true);
+  assert.equal(run('tradeMill("sell",1,1)'),false);
+  assert.equal(run('tradeMill("goods",0,1)'),true);
+  assert.equal(state().money,120-30+54+28);
+  assert.deepEqual(state().stock,[0,0,1]);
+  assert.equal(state().mill.inputs[2],9);
+});
+
+test("El molinero puede llegar a cada estación y a los servicios compartidos", () => {
+  const {run} = millSimulation();
+  run("var window={addEventListener(){}}, document=window, $=()=>({}), abs=Math.abs, rand=()=>0");
+  for (const name of ["market","world","actions"]) {
+    run(readFileSync(join(__dirname,"../public/js",name+".js"),"utf8"));
+  }
+  run("started=true; setupWorld()");
+  assert.ok(run("millMap.every(o=>o.cells.every(c=>area()[c]===o))"));
+  for(const k of ["windmill","hopper","mixer","packing","house","cafe","shed","well","truck"]) {
+    run(`{ const o=exterior().find(o=>o.k==="${k}"); walk(o.x,o.y,o); }`);
+    assert.equal(run("pending.o.k"),k);
+    run("if(path.length) [S.x,S.y]=path.at(-1);pending=null");
   }
 });

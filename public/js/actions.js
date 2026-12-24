@@ -51,11 +51,11 @@ function can(x, y, u, v) {
   return free(u, v) && passesFence(x, y, u, v) && (x === u || y === v || (free(x, v) && free(u, y)));
 }
 // BFS con diagonales sin atravesar las esquinas de los obstáculos.
-function walk(x, y, o) {
+function walk(x, y, o, order) {
   if (sequence || mode || !started) return;
   o = o || area()[[x, y]];
   if (!o && !valid(x, y)) return;
-  let work = o || (onFarm() && (S.soil[[x, y]] || (!ranching && tool === 0 && !road(x, y))));
+  let work = o || (onFarm() && (S.soil[[x, y]] || (!milling && !ranching && tool === 0 && !road(x, y))));
   let targets = o ? o.cells : [[x, y]],
     dist = work ? 1 : 0;
   if (o && o.k === "house") (targets = [[7, 4]]), (dist = 0);
@@ -84,7 +84,7 @@ function walk(x, y, o) {
       selection = work || px !== a || py !== b
         ? { destination: [a, b], cells: work ? (o ? o.cells : [[x, y]]) : null, remaining: 2.5 }
         : null;
-      pending = work ? { x: goal[0], y: goal[1], o, tool } : null;
+      pending = work ? { x: goal[0], y: goal[1], o, tool, order } : null;
       return;
     }
     for (let [i, j] of dirs) {
@@ -112,10 +112,16 @@ function progress(i, n = 1) {
     notify("¡Tareas completas! +$40");
   }
 }
-function interact(x, y, o, k = tool) {
+function interact(x, y, o, k = tool, order) {
   face(x - S.x, y - S.y);
   if (o) {
     switch (o.k) {
+      case "windmill":
+      case "hopper":
+      case "mixer":
+      case "packing":
+        millStation(o.k, order);
+        break;
       case "pasture":
       case "coop":
       case "compost":
@@ -128,6 +134,10 @@ function interact(x, y, o, k = tool) {
         modal(o.k);
         break;
       case "visitor":
+        if (milling) {
+          notify(["El panadero compra harina.", "El ganadero busca alimento animal.", "El agricultor necesita fertilizante."][o.v]);
+          break;
+        }
         notify(
           [
             ranching ? "Busco huevos para el desayuno." : "Hoy busco mazorcas frescas.",
@@ -169,6 +179,7 @@ function interact(x, y, o, k = tool) {
         break;
       case "books":
         sound("page");
+        if (milling) { notify("Carga granos en la tolva o estiércol en la mezcladora. Empaca en la mesa.", 5); break; }
         if (ranching) {
           notify(ranchTips[tip++ % ranchTips.length], 4);
           break;
@@ -203,6 +214,9 @@ function interact(x, y, o, k = tool) {
       case "truck":
         startSequence("trip");
         break;
+      case "wheat":
+        notify("Compra granos al agricultor en el mercado");
+        break;
       default:
         notify(
           {
@@ -213,7 +227,7 @@ function interact(x, y, o, k = tool) {
           }[o.k] || "¡Qué tranquilidad!",
         );
     }
-  } else if (!ranching && onFarm() && valid(x, y)) {
+  } else if (!milling && !ranching && onFarm() && valid(x, y)) {
     let a = S.soil[[x, y]];
     function waterPlot() {
       a.wet = true;
@@ -329,7 +343,7 @@ function move(dt) {
   } else if (pending) {
     let q = pending;
     pending = null;
-    interact(q.x, q.y, q.o, q.tool);
+    interact(q.x, q.y, q.o, q.tool, q.order);
   } else if (selection) {
     selection.remaining -= dt;
     if (selection.remaining <= 0) selection = null;
@@ -412,6 +426,7 @@ function advance(dt) {
   }
   if (sequence === "sleep" && at(1.3)) {
     if (ranching) production(Infinity);
+    if (milling) tickMill(Infinity);
     S.day++;
     S.time = 480;
     S.e = 100;
@@ -450,7 +465,7 @@ function advance(dt) {
       notify(
         S.market
           ? "Mercado del Valle · Elige un puesto"
-          : ranching
+          : milling ? "De vuelta en el molino" : ranching
             ? "De vuelta en el rancho"
             : "De vuelta en la granja",
         3,

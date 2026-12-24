@@ -11,7 +11,7 @@ function cell(u, v) {
 function click(x, y) {
   let [u, v] = point(x, y),
     [i, j] = cell(u, v);
-  if (!ranching && onFarm()) {
+  if (!milling && !ranching && onFarm()) {
     const [ax, ay] = iso(px, py);
     if (abs(u - ax) < 12 && v >= ay - 33 && v <= ay) return modal("tools");
     if (S.soil[[i,j]]?.i === -1 && tool < 2) return chooseSeed(i, j);
@@ -55,6 +55,10 @@ function click(x, y) {
     let { o, x, y, c, mark } = hits[l],
       a = R(u - x),
       b = R(v - y);
+    if (o.k === "windmill" && hypot(a+9, b+66) < 49) {
+      walk(o.x, o.y, o);
+      return;
+    }
     if (
       c &&
       a >= -c.ox &&
@@ -170,7 +174,9 @@ window.onkeydown = (e) => {
       else walk(x, y);
     }
   }
-  if (ranching) {
+  if (milling) {
+    if (!e.repeat && /^[1-5]$/.test(k)) useMillTool(+k - 1);
+  } else if (ranching) {
     if (/^[1-3]$/.test(k)) goPen(+k - 1);
   } else if (!S.market && /^[1-5]$/.test(k)) select(+k - 1);
 };

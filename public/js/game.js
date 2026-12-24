@@ -6,10 +6,12 @@ function frame(now) {
     let dt = limit((now - prev) / 1000, 0, 0.06);
     prev = now;
     t += dt;
+    if (milling) rotor = (rotor + dt * (S.mill.batch?.left ? 1.55 : .48)) % (2 * PI);
     if (t > toastTime && !$("note").hidden) $("note").hidden = true;
     if (sequence) advance(dt);
     else if (started && !mode) {
-      if (ranching) {
+      if (milling) tickMill(dt);
+      else if (ranching) {
         if (production(dt)) updateHotbar();
       } else grow(dt);
       move(dt);
@@ -19,7 +21,7 @@ function frame(now) {
         lastSave = t;
       }
     }
-    if (onFarm() && !ranching)
+    if (onFarm() && !ranching && !milling)
       for (let h of hens) {
         let x = h.u - h.x,
           y = h.v - h.y;

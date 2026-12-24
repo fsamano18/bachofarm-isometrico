@@ -34,8 +34,8 @@ function setupIndicators() {
 }
 function visit(k) {
   if (!started || sequence || mode) return;
-  if (!onFarm()) return notify("Regresa al exterior de tu " + (ranching ? "rancho" : "granja"));
-  const o = (ranching ? ranchMap : outside).find(item => item.k === k);
+  if (!onFarm()) return notify("Regresa al exterior de tu " + (milling ? "molino" : ranching ? "rancho" : "granja"));
+  const o = exterior().find(item => item.k === k);
   walk(o.x, o.y, o);
 }
 $("drink").onclick = () => visit("well");
@@ -43,6 +43,7 @@ $("eat").onclick = () => visit("cafe");
 
 function setupHotbar() {
   const bar = $("bar");
+  if (milling) return setupMillBar(bar);
   bar.classList.toggle("ranch", ranching);
   const labels = ranching ? pens.map(p => p.label) : tools;
   labels.forEach((label, i) => {
@@ -65,6 +66,7 @@ function updateHotbar() {
   const bar = $("bar");
   bar.hidden = !onFarm();
   if (bar.hidden) return;
+  if (milling) return updateMillBar(bar);
   [...bar.children].forEach((b, i) => {
     if (ranching) {
       b.querySelector("small").textContent = penStatus(i);
@@ -99,7 +101,7 @@ function update() {
 function dailyTasks() {
   return (
     "<div>Tareas · +$40</div>" +
-    (ranching ? ["Alimentar", "Recolectar", "Vender"] : ["Cosechar", "Regar", "Vender"])
+    (milling ? ["Procesar", "Empacar", "Vender"] : ranching ? ["Alimentar", "Recolectar", "Vender"] : ["Cosechar", "Regar", "Vender"])
       .map(
         (s, i) =>
           '<div class="row">' + s + "<span>" + min(S.tasks[i], goals()[i]) + "/" + goals()[i] + "</span></div>",
@@ -123,6 +125,7 @@ function modal(m) {
   path = [];
   pending = null;
   sound("page");
+  if (milling) return millPanel(m);
   if (m === "tools" || m === "seeds") {
     const first = m === "tools" ? 0 : 2;
     $("modal").innerHTML = '<button style="float:right" data-m="">X</button><h2>' +
@@ -217,6 +220,7 @@ function modal(m) {
 $("overlay").onclick = (e) => {
   let b = e.target.dataset;
   if (e.target === $("overlay")) modal("");
+  else if (milling && e.target.closest("[data-mill]")) millCommand(e.target.closest("[data-mill]").dataset.mill);
   else if (b.tool !== undefined) {
     const target = mode === "seeds" && seedTarget;
     modal("");

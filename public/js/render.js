@@ -64,7 +64,7 @@ function scenic() {
   if (elapsed > 6.5) {
     box(W / 2 - 118, H * 0.25, 236, 36, 8);
     label(
-      S.market ? (ranching ? "Rumbo al rancho" : "Rumbo a la granja") : "Rumbo al mercado",
+      S.market ? (milling ? "Rumbo al molino" : ranching ? "Rumbo al rancho" : "Rumbo a la granja") : "Rumbo al mercado",
       W / 2,
       H * 0.25 + 25,
       21,
@@ -84,15 +84,17 @@ function drawObj(o, x, y) {
     started &&
     !sequence &&
     vv < y &&
-    vv > y - (k === "well" ? 38 : 58) &&
-    abs(x - u) < (k === "house" ? 48 : 22) &&
+    vv > y - (k === "windmill" ? 120 : k === "well" ? 38 : 58) &&
+    abs(x - u) < (k === "house" || k === "windmill" ? 48 : 22) &&
     k !== "pond" && k !== "coop" && k !== "pasture" &&
     k !== "compost" &&
     k !== "exit"
   )
     g.globalAlpha = 0.52;
   let penIndex = pens.findIndex((p) => p.k === k);
-  if (k === "well") {
+  if (milling && millStations.includes(k)) {
+    ({ c, mark } = drawMillStation(k, lit));
+  } else if (k === "well") {
     c = ranchWell();
     stamp(c, 0, 0);
   } else if (penIndex >= 0) {
@@ -177,7 +179,7 @@ function drawObj(o, x, y) {
       }
     if (k === "lamp" && lit) oval(0, -25, 18, 18, "#ffda8844");
   }
-  if (mark && !sequence && !stalls[k] && penIndex < 0) {
+  if (mark && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
     if (abs(u - x) < 18 && abs(vv - 16 - y - mark) < 25) mark = 0;
     else badge(k, 0, mark);
   }
@@ -268,7 +270,7 @@ function render() {
     layer(2, 7, (x, y) => festoon(x - 23, y, 100));
     layer(11, 2, (x, y) => festoon(x - 56, y, 100));
   } else {
-    for (let o of ranching ? ranchMap : outside) {
+    for (let o of exterior()) {
       let [x, y] = iso(o.x, o.y);
       if (
         ["pine", "oak", "shed", "cafe", "house", "truck"].includes(o.k) &&
@@ -299,8 +301,9 @@ function render() {
       if (i > 1) layer(i + 0.5, 16.5, (x, y) => fence(x, y, 1), 0.5);
       if (i !== 8 && i !== 9) layer(16.5, i + 0.5, (x, y) => fence(x, y, -1), 0.5);
     }
-    if (!ranching) for (let h of hens) layer(h.x, h.y, (x, y) => chicken(x, y, h.d));
+    if (!ranching && !milling) for (let h of hens) layer(h.x, h.y, (x, y) => chicken(x, y, h.d));
   }
+  if (milling && onFarm()) millFields(layer);
   // El destino se dibuja sobre el suelo, antes de los personajes de cualquier escena.
   if (selection && !selection.cells) drawSelection();
   if (!selection && hover && started && !sequence && !mode && (hover[0] !== px || hover[1] !== py)) {
@@ -308,7 +311,8 @@ function render() {
     gem(x, y, 20, 10, "#ffffb966");
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
   }
-  for (let o of room ? inside : S.market ? plaza : ranching ? ranchMap : outside) {
+  for (let o of room ? inside : S.market ? plaza : exterior()) {
+    if (o.k === "wheat") continue;
     if (o.k === "coop" || o.k === "pasture") {
       penLayers(o, layer);
     }
@@ -356,6 +360,7 @@ function render() {
       for (let j of [-1, 1]) oval(x + j * (2 + sin(t * 14)), y, 1, 2, i % 2 ? 34 : 9);
       rect(x, y, 1, 3, 1);
     }
+  if (milling && onFarm()) drawMillProgress();
   if (selection?.cells) drawSelection();
   g.restore();
   if (night()) {
