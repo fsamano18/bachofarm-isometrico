@@ -46,6 +46,7 @@ function setupHotbar() {
   const bar = $("bar");
   if (workshop()) return setupMillBar(bar);
   bar.classList.toggle("ranch", ranching);
+  bar.classList.toggle("farm", isFarmer());
   const labels = ranching ? pens.map(p => p.label) : tools;
   labels.forEach((label, i) => {
     const b = document.createElement("button");
@@ -57,7 +58,7 @@ function setupHotbar() {
       b.onclick = () => goPen(i);
     } else {
       b.innerHTML = "<small>" + (i + 1) + "</small>" + picture + "<b></b>";
-      icon(b.children[1], i);
+      farmIcon(b.children[1], "tool", i);
       b.onclick = () => select(i);
     }
     bar.append(b);
@@ -76,7 +77,7 @@ function updateHotbar() {
     } else {
       b.classList.toggle("chosen", tool === i);
       b.setAttribute("aria-pressed", tool === i);
-      const count = i >= 2 ? S.seeds[i - 2] : "";
+      const count = farmCount(i);
       b.lastChild.textContent = count;
       b.setAttribute("aria-label", tools[i] + " " + count);
     }
@@ -114,11 +115,6 @@ function dailyTasks() {
     (S.reward ? "¡Completadas!" : "")
   );
 }
-let seedTarget;
-function chooseSeed(x, y) {
-  seedTarget = [x, y];
-  modal("seeds");
-}
 function modal(m) {
   if (!m && mode==="destinations" && !tripTarget) {
     // Al cancelar, el conductor baja sin consumir tiempo de viaje.
@@ -135,19 +131,7 @@ function modal(m) {
   sound("page");
   if (cityPanel(m)) return;
   if (workshop()) return millPanel(m);
-  if (m === "tools" || m === "seeds") {
-    const first = m === "tools" ? 0 : 2;
-    $("modal").innerHTML = '<button style="float:right" data-m="">X</button><h2>' +
-      (first ? "Sembrar" : "Herramientas") + "</h2>" +
-      tools.slice(first).map((name, j) => {
-        const i = first + j;
-        return '<div class="row"><span><canvas width="28" height="28"></canvas>' +
-          name + (i >= 2 ? " ×" + S.seeds[i - 2] : "") +
-          '</span><button data-tool="' + i + '">' + (first ? "Sembrar" : "Usar") + "</button></div>";
-      }).join("");
-    $("modal").querySelectorAll("canvas").forEach((c, j) => icon(c, first + j));
-    return;
-  }
+  if (isFarmer() && m!=="desk" && m!=="tasks") return farmPanel(m);
   let plants = Object.values(S.soil).filter((a) => a.i >= 0),
     total = S.stock.reduce((a, b) => a + b, 0),
     value = S.stock.reduce((a, b, i) => a + b * sell[i], 0),
@@ -244,11 +228,10 @@ $("overlay").onclick = (e) => {
   else if (b.eat !== undefined) taste(+b.eat);
   else if (baking && e.target.closest("[data-bake]")) bakeryCommand(e.target.closest("[data-bake]").dataset.bake);
   else if (workshop() && e.target.closest("[data-mill]")) millCommand(e.target.closest("[data-mill]").dataset.mill);
+  else if (isFarmer() && e.target.closest("[data-farm]")) farmCommand(e.target.closest("[data-farm]").dataset.farm);
   else if (b.tool !== undefined) {
-    const target = mode === "seeds" && seedTarget;
     modal("");
     select(+b.tool);
-    if (target) walk(...target);
   } else if (b.m === "trip") {
     modal("");
     travel();

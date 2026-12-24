@@ -104,6 +104,15 @@ function drawObj(o, x, y) {
     ({ c, mark } = drawBakery(k));
   } else if (milling && millStations.includes(k)) {
     ({ c, mark } = drawMillStation(k, lit));
+  } else if (k === "depot") {
+    c = depotArt(S.harvest);
+    stamp(c,0,0);
+    if (!sequence && (abs(u - x) > 38 || abs(vv - y + 22) > 25)) {
+      mark = S.harvest.some(Boolean) ? -45 : -34;
+      box(-26, mark - 8, 53, 15, 5);
+      label("Depósito", 0, mark + 3, 10, 9);
+      if (S.harvest.some(Boolean)) star(30,mark+R(sin(3*t)*2),22,4);
+    }
   } else if (k === "well") {
     c = ranchWell();
     stamp(c, 0, 0);
@@ -189,7 +198,7 @@ function drawObj(o, x, y) {
       }
     if (k === "lamp" && lit) oval(0, -25, 18, 18, "#ffda8844");
   }
-  if (mark && !townBuildings[k] && !bakeryStations.includes(k) && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
+  if (mark && k !== "depot" && !townBuildings[k] && !bakeryStations.includes(k) && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
     if (abs(u - x) < 18 && abs(vv - 16 - y - mark) < 25) mark = 0;
     else badge(k, 0, mark);
   }
@@ -297,6 +306,7 @@ function render() {
       for (const o of ranchMap)
         if (o.k === "coop" || o.k === "pasture") stamp(ranchFloor(o), ...iso(o.x, o.y));
     }
+    if (isFarmer()) for (const [x,y,d] of gardenRails) layer(x,y,(u,v)=>gardenFence(u,v,d));
     for (let [key, a] of Object.entries(S.soil)) {
       let [x, y] = key.split(",").map(Number);
       stamp(tile(a.wet ? "wet" : "dry", (x + y) % 4), ...iso(x, y));
@@ -373,6 +383,7 @@ function render() {
       for (let j of [-1, 1]) oval(x + j * (2 + sin(t * 14)), y, 1, 2, i % 2 ? 34 : 9);
       rect(x, y, 1, 3, 1);
     }
+  if (isFarmer() && onFarm()) drawGrowth();
   if (baking && onFarm()) drawOvenProgress();
   if (milling && onFarm()) drawMillProgress();
   if (selection?.cells) drawSelection();

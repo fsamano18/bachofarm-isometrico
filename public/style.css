@@ -568,3 +568,11 @@ button,
   #choices button:not(#admin) canvas { display:none; }
   #choices #admin { gap:4px; font-size:14px; }
 }
+.fertilize { display:flex; gap:8px; align-items:center; padding:9px 4px; background:#eed292; }
+.fertilize input { width:22px; height:22px; accent-color:#31613d; }
+@media (max-width:400px) {
+  #bar.farm { gap:8px; padding-inline:7px; }
+  #bar.farm button { padding:2px; }
+  #bar.farm canvas { width:clamp(29px,9.8vw,36px); }
+  #modal .mill-stock.input { grid-template-columns: repeat(2,1fr); }
+}

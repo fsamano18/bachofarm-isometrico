@@ -22,7 +22,7 @@ function bakeryCommand(command) {
 }
 function foodMenu() {
   const rows = pastries.map((item, i) => {
-    if (milling && i === 0) return "";
+    if ((milling || isFarmer()) && i === 0) return "";
     const disabled = (baking ? !S.stock[i] : S.money < item.price) || (!i && S.e >= 100);
     return `<div class="mill-item"><span>${item.name}<small>${item.benefit}</small></span>
       <button data-eat="${i}" ${disabled ? "disabled" : ""}>${baking ? "Comer" : "Comer · $" + item.price}</button></div>`;

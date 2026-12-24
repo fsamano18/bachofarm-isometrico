@@ -21,7 +21,7 @@ function simulation() {
     progress() {},
   });
   const run = (code) => vm.runInContext(code, context);
-  for (const name of ["livestock", "mill", "bakery", "roles"]) {
+  for (const name of ["livestock", "mill", "bakery", "orchard", "roles"]) {
     run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
   }
   run("ranching=true;key=ranchKey;S=initialState(true)");
@@ -412,4 +412,79 @@ test("El inventario inicial se configura por rol y respeta las partidas guardada
   assert.equal(run("readSave(ranchKey).herd.feed[0]"), 3);
   run('localStorage.setItem(settingsKey+"-0","[-1]")');
   assert.equal(run("newGame(0).money"), 120);
+});
+
+function farmSimulation() {
+  const sim = citySimulation();
+  sim.run(readFileSync(join(__dirname, "../public/js/crops.js"), "utf8"));
+  sim.run("ranching=false;key=farmKey;S=newGame(0)");
+  return sim;
+}
+
+test("Huerto accesible por las entradas, sin trabajar a través de la cerca", () => {
+  const {run, state} = farmSimulation();
+  assert.equal(run("gardenPass(7,10,8,10)"), false);
+  assert.equal(run("gardenPass(7,11,8,11)"), true);
+  assert.equal(run("gardenPass(8,11,7,10)"), false);
+  for (const cell of Object.keys(state().soil)) {
+    run('pending=null;walk('+cell+')');
+    assert.equal(run("pending && [pending.x,pending.y].join()"), cell);
+    assert.ok(run("gardenPass(...(path.at(-1)||[S.x,S.y]),pending.x,pending.y)"));
+  }
+  run("walk(5,7)");
+  assert.equal(run("pending.o.k"), "depot");
+});
+
+test("El fertilizante acelera solo la parcela elegida y el depósito evita duplicar cosechas", () => {
+  const {run, state} = farmSimulation();
+  run('const fruit=S.soil["7,12"], grain=S.soil["7,13"]');
+  assert.ok(run("sowPlot(fruit,2,true)"));
+  assert.ok(!run("sowPlot(fruit,2,true)"));
+  assert.ok(run("sowPlot(grain,0,false)"));
+  assert.deepEqual(state().seeds, [3,3,1]);
+  assert.equal(state().fertilizer, 1);
+  run("grow(18)");
+  assert.equal(run("fruit.s"), 0);
+  run("fruit.wet=grain.wet=true;grow(12)");
+  assert.equal(run("fruit.s"), 3);
+  assert.equal(run("grain.s"), 2);
+  assert.ok(run("collectPlot(fruit)"));
+  assert.ok(!run("collectPlot(fruit)"));
+  run("grow(6);save();S=readSave(key)");
+  assert.equal(state().soil["7,13"].s, 3);
+  assert.deepEqual(state().harvest, [0,0,1]);
+  assert.deepEqual(state().stock, [1,1,1]);
+  assert.ok(run("storeHarvest()"));
+  assert.ok(!run("storeHarvest()"));
+  assert.deepEqual(state().stock, [1,1,2]);
+});
+
+test("Compras, clientes y excedentes respetan saldo, inventario y ubicación", () => {
+  const {run, state} = farmSimulation();
+  assert.ok(!run("farmTrade('buy',3,1)"));
+  run("S.market=true");
+  assert.ok(!run("farmTrade('buy',3,5)"));
+  assert.ok(run("farmTrade('buy',3,1)"));
+  assert.equal(state().fertilizer, 3);
+  assert.ok(run("farmTrade('sell',1,1)"));
+  assert.ok(!run("farmTrade('sell',1,1)"));
+  run("S.market=false;S.city=true");
+  assert.ok(run("farmTrade('surplus',-1,1)"));
+  assert.deepEqual(state().stock, [0,0,0]);
+  assert.equal(state().money, 120-26+30+20+36);
+  assert.ok(run("farmTrade('nursery',2,1)"));
+  assert.ok(!run("farmTrade('nursery',3,1)"));
+  assert.equal(state().seeds[2], 3);
+  assert.equal(state().money, 120-26+30+20+36-18);
+});
+
+test("Las partidas y dotaciones antiguas conservan sus semillas, parcelas y cosechas", () => {
+  const {run, state} = farmSimulation();
+  run('localStorage.setItem(settingsKey+"-0","[90,2,0,6,7,8,9]"); S=newGame(0)');
+  const original = state();
+  run("delete S.harvest;delete S.fertilizer;delete S.bread;save();S=readSave(key)");
+  assert.deepEqual(state(), original);
+  assert.deepEqual(state().stock, [7,8,9]);
+  assert.deepEqual(state().seeds, [2,0,6]);
+  assert.ok(!run('sowPlot(S.soil["7,12"],1,true)'));
 });

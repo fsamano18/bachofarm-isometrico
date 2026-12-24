@@ -48,7 +48,7 @@ function face(x, y) {
   dir = !a ? (b > 0 ? 0 : 4) : !b ? 2 : b > 0 ? 1 : 3;
 }
 function can(x, y, u, v) {
-  return free(u, v) && passesFence(x, y, u, v) && (x === u || y === v || (free(x, v) && free(u, y)));
+  return free(u, v) && gardenPass(x,y,u,v) && passesFence(x, y, u, v) && (x === u || y === v || (free(x, v) && free(u, y)));
 }
 // BFS con diagonales sin atravesar las esquinas de los obstáculos.
 function walk(x, y, o, order) {
@@ -83,7 +83,7 @@ function walk(x, y, o, order) {
   let queue = [[S.x, S.y, []]],
     seen = new Set([[S.x, S.y].join()]);
   for (let [a, b, p] of queue) {
-    let goal = targets.find(([u, v]) => abs(a - u) + abs(b - v) <= dist);
+    let goal = targets.find(([u, v]) => abs(a - u) + abs(b - v) <= dist && (o || gardenPass(a, b, u, v)));
     if (goal) {
       path = p;
       // El destino transitable puede estar junto al objeto o la parcela.
@@ -198,6 +198,9 @@ function interact(x, y, o, k = tool, order) {
         sound("fill");
         notify("Agua repuesta · 12/12");
         break;
+      case "depot":
+        modal("depot");
+        break;
       case "shed":
         modal("shed");
         break;
@@ -217,7 +220,7 @@ function interact(x, y, o, k = tool, order) {
           [
             "El riego permite madurar en unos 18 segundos.",
             "Toca el estanque para reponer el agua.",
-            "Toca un cultivo maduro para recogerlo con la hoz.",
+            "Toca un cultivo maduro para llevarlo al depósito.",
             "Descansa en el sofá para recuperar energía.",
             "Toca una planta seca para regarla.",
           ][tip++ % 5],
@@ -265,16 +268,12 @@ function interact(x, y, o, k = tool, order) {
       progress(1);
     }
     if (a && a.i >= 0 && a.s === 3) {
-      S.stock[a.i]++;
-      notify("+1 " + names[a.i]);
-      a.i = -1;
-      a.s = 0;
-      a.progress = 0;
-      a.wet = false;
+      notify("+1 " + names[a.i] + " · Depósito de cosecha");
+      collectPlot(a);
+      tool=5;
       action = 2;
       actionEnd = t + 0.5;
       sound("pick");
-      progress(0);
     } else if (!a && k === 0) {
       if (road(x, y)) return fail("Busca una parcela de césped");
       if (S.e < 3) return fail("Te falta energía");
@@ -289,12 +288,9 @@ function interact(x, y, o, k = tool, order) {
       else if (!S.w) return fail("Repón agua en el estanque");
       else if (S.e < 2) return fail("Te falta energía");
       else waterPlot();
-    } else if (k >= 2) {
-      if (!S.seeds[k - 2]) return fail("Compra semillas en el mercado");
-      a.i = k - 2;
-      a.s = 0;
-      a.progress = 0;
-      S.seeds[a.i]--;
+    } else if (order?.sow !== undefined) {
+      if (!sowPlot(a,order.sow,order.enrich)) return fail("Revisa los insumos y la parcela");
+      tool=a.i+1;
       sound("plant");
       notify("Sembraste " + names[a.i].toLowerCase());
       if (!a.wet) {
@@ -302,7 +298,7 @@ function interact(x, y, o, k = tool, order) {
         else
           notify(S.w ? "Descansa y toca el brote para regarlo" : "Repón agua en el estanque y toca el brote");
       }
-    } else notify("Selecciona una semilla para plantar");
+    } else chooseSeed(x,y,k);
   }
   update();
   save();

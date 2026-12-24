@@ -23,7 +23,7 @@
     fields = $("quantities"),
     status = $("adminStatus");
   const inputs = [
-    crops.map((n) => "Semillas de " + n.toLowerCase()),
+    farmInputs,
     ["Grano", "Heno"],
     supplies.map((item) => item.name),
     ingredients.map((item) => item.name),

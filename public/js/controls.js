@@ -14,10 +14,10 @@ function click(x, y) {
   if (!workshop() && !ranching && onFarm()) {
     const [ax, ay] = iso(px, py);
     if (abs(u - ax) < 12 && v >= ay - 33 && v <= ay) return modal("tools");
-    if (S.soil[[i,j]]?.i === -1 && tool < 2) return chooseSeed(i, j);
+    if (S.soil[[i,j]]?.i === -1) return walk(i,j);
   }
   // Las espigas y las mazorcas pueden sobrepasar su loseta.
-  if (onFarm() && !(tool >= 2 && S.soil[[i, j]]?.i === -1)) {
+  if (onFarm()) {
     for (let l = cropHits.length - 1; l >= 0; l--) {
       let h = cropHits[l],
         c = h.artwork,
@@ -43,7 +43,7 @@ function click(x, y) {
     for (let h of hits) {
       if (
         h.mark &&
-        ((stalls[h.o.k] || townBuildings[h.o.k])
+        ((h.o.k === "depot" || stalls[h.o.k] || townBuildings[h.o.k])
           ? abs(u - h.x) < (townBuildings[h.o.k] ? 46 : 33) && abs(v - h.y - h.mark) < 12
           : hypot(u - h.x, v - h.y - h.mark) < 14)
       ) {
@@ -180,5 +180,5 @@ window.onkeydown = (e) => {
     if (!e.repeat && /^[1-5]$/.test(k)) useMillTool(+k - 1);
   } else if (ranching) {
     if (/^[1-3]$/.test(k)) goPen(+k - 1);
-  } else if (onFarm() && /^[1-5]$/.test(k)) select(+k - 1);
+  } else if (onFarm() && /^[1-6]$/.test(k)) select(+k - 1);
 };

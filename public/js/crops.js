@@ -81,6 +81,16 @@ function toolArt(i) {
   }
 }
 function seedPacket(i) {
+  if (i===2) {
+    line(0,6,0,-9,2,2);
+    leaf(0,-2,-1,13);
+    leaf(1,-6,1,15);
+    oval(0,7,7,4,1);
+    oval(0,6,6,3,40);
+    line(0,3,-3,7,6);
+    line(0,3,3,8,5);
+    return;
+  }
   box(-9, -11, 19, 21, 7);
   rect(-8, -10, 17, 3, [21, 13, 18][i]);
   rect(-8, 6, 17, 3, 5);
@@ -99,13 +109,13 @@ function seedPacket(i) {
 const phaseSeconds = [3, 6, 9];
 function grow(dt) {
   for (let a of Object.values(S.soil)) {
-    if (a.i < 0 || a.s === 3 || (!a.wet && a.s > 0)) continue;
-    a.progress = (a.progress || 0) + dt / phaseSeconds[a.s];
-    if (a.progress >= 1) {
-      a.s++;
-      a.progress = 0;
-      if (a.s === 3) save();
+    if (a.i < 0 || a.s === 3 || !a.wet) continue;
+    let seconds = (a.progress || 0) * phaseSeconds[a.s] + dt * growRate(a);
+    while (a.s < 3 && seconds >= phaseSeconds[a.s]) {
+      seconds -= phaseSeconds[a.s++];
     }
+    a.progress = a.s === 3 ? 0 : seconds / phaseSeconds[a.s];
+    if (a.s === 3) save();
   }
 }
 function plant(i, stage, frame, sway) {
