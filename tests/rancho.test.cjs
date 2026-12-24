@@ -432,8 +432,19 @@ test("Huerto accesible por las entradas, sin trabajar a través de la cerca", ()
     assert.ok(run("gardenPass(...(path.at(-1)||[S.x,S.y]),pending.x,pending.y)"));
   }
   assert.ok(run("free(5,7) && free(6,7)"));
-  assert.equal(run("tools.length"), 5);
-  assert.equal(run("tools[4]"), "Hoz");
+});
+
+test("El Agricultor tiene cinco herramientas y las tres cosechas van directamente a la bodega", () => {
+  const {run, state} = farmSimulation();
+  assert.equal(run('exterior().some(o => o.k === "depot")'), false);
+  assert.deepEqual(Array.from(run("tools")), [
+    "Pala", "Semilla de trigo", "Semilla de maíz", "Plantón de fruta", "Hoz",
+  ]);
+  const initial = state().stock;
+  for (let i = 0; i < 3; i++) {
+    assert.ok(run(`collectPlot(Object.values(S.soil).find(p => p.i === ${i} && p.s === 3))`));
+    assert.equal(state().stock[i], initial[i] + 1);
+  }
   assert.equal(run("farmCount(4)"), "");
 });
 
