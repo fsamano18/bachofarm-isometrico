@@ -66,7 +66,7 @@ test("Recargar el rancho conserva el tiempo pendiente y la partida agrícola", (
 test("Las rutas del rancho cruzan las puertas y terminan dentro de cada corral", () => {
   const { run } = simulation();
   run("var window = { addEventListener() {} }, document = window, $ = () => ({}), abs = Math.abs, rand = () => 0");
-  for (const name of ["market", "world", "actions"]) {
+  for (const name of ["market", "city", "world", "actions"]) {
     run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
   }
   run("started = true; setupWorld()");
@@ -160,7 +160,7 @@ test("El rombo desaparece al terminar el último paso en todos los escenarios", 
         abs = Math.abs, min = Math.min, hypot = Math.hypot, rand = () => 0,
         pointers = { size: 1 }, t = 0, updateHydration = () => {};
   `);
-  for (const name of ["market", "world", "actions"]) {
+  for (const name of ["market", "city", "world", "actions"]) {
     run(readFileSync(join(__dirname, "../public/js", name + ".js"), "utf8"));
   }
   run("started=true; setupWorld()");
@@ -242,7 +242,7 @@ test("Los proveedores, los clientes y la ciudad respetan el saldo y las existenc
 test("El molinero puede llegar a cada estación y a los servicios compartidos", () => {
   const {run} = millSimulation();
   run("var window={addEventListener(){}}, document=window, $=()=>({}), abs=Math.abs, rand=()=>0");
-  for (const name of ["market","world","actions"]) {
+  for (const name of ["market","city","world","actions"]) {
     run(readFileSync(join(__dirname,"../public/js",name+".js"),"utf8"));
   }
   run("started=true; setupWorld()");
@@ -256,8 +256,8 @@ test("El molinero puede llegar a cada estación y a los servicios compartidos", 
   run('const screenX = k => { const o = millMap.find(o=>o.k===k); return o.x-o.y }; var min=Math.min');
   assert.ok(run('screenX("windmill") < screenX("cafe")'));
   assert.equal(run("[S.x,S.y].join()"),"16,16");
-  assert.equal(run("arrive(); [S.x,S.y].join()"),"3,15");
-  assert.equal(run("arrive(); [S.x,S.y].join()"),"16,16");
+  assert.equal(run("tripTarget='market'; arrive(); [S.x,S.y].join()"),"3,15");
+  assert.equal(run("tripTarget='home'; arrive(); [S.x,S.y].join()"),"16,16");
 });
 
 function bakerySimulation() {
@@ -319,7 +319,7 @@ test("Bodega, compras, ventas, alimentación y bonificación de repostería",()=
 test("Las estaciones de la panadería son accesibles y no se solapan con otros objetos",()=>{
   const {run}=simulation();
   run("baking=true; ranching=false; S=initialState(false,false,true); var window={addEventListener(){}},document=window,$=()=>({}),abs=Math.abs,rand=()=>0");
-  for (const name of ["market","world","actions"])
+  for (const name of ["market","city","world","actions"])
     run(readFileSync(join(__dirname,"../public/js",name+".js"),"utf8"));
   run("started=true; setupWorld()");
   assert.ok(run("bakeryMap.every(o=>o.cells.every(c=>area()[c]===o))"));
@@ -331,4 +331,62 @@ test("Las estaciones de la panadería son accesibles y no se solapan con otros o
     assert.equal(run("pending.o.k"),k);
     run("if(path.length) [S.x,S.y]=path.at(-1);pending=null");
   }
+});
+
+function citySimulation() {
+  const sim=simulation();
+  sim.run("var window={addEventListener(){}},document=window,$=()=>({}),abs=Math.abs,min=Math.min,rand=()=>0");
+  for (const name of ["market","city","world","actions"])
+    sim.run(readFileSync(join(__dirname,"../public/js",name+".js"),"utf8"));
+  sim.run("started=true; setupWorld()");
+  return sim;
+}
+
+test("La ciudad tiene cinco plazas, acceso a los edificios y regreso a la camioneta",()=>{
+  const {run}=citySimulation();
+  run('tripTarget="city"; arrive()');
+  assert.equal(run("parkingBays.length"),5);
+  assert.ok(run("city.every(o=>o.cells.every(c=>area()[c]===o))"));
+  assert.ok(run("parkingBays.slice(1).every(({x,y})=>[-.5,.5].every(i=>[-.5,.5].every(j=>free(x+i,y+j))))"));
+  for(const k of ["townHall","tavern","fountain","truck"]){
+    run(`{const o=streetMap().find(item=>item.k==="${k}");walk(o.x,o.y,o)}`);
+    assert.equal(run("pending?.o.k"),k);
+    run("if(path.length) [S.x,S.y]=path.at(-1); pending=null");
+  }
+});
+
+test("Cada rol puede viajar entre los tres destinos y guardar la ciudad sin modificar su inventario",()=>{
+  const {run,state}=citySimulation();
+  for(let i=0;i<4;i++){
+    run(`ranching=${i===1}; milling=${i===2}; baking=${i===3}; key=[farmKey,ranchKey,millKey,bakeryKey][${i}]; S=initialState(ranching,milling,baking)`);
+    const stock=state().stock;
+    for(const place of ["city","market","home","market","city","home"]){
+      assert.ok(run(`routeOptions().length===2 && !routeOptions().includes(currentPlace()) && routeOptions().includes("${place}")`));
+      run(`tripTarget="${place}"; arrive(); S=readSave(key)`);
+      assert.equal(run("currentPlace()"),place);
+      assert.ok(run("free(S.x,S.y)"));
+      assert.deepEqual(state().stock,stock);
+    }
+    assert.equal(state().time,660);
+  }
+});
+
+test("La taberna sirve una comida diaria y respeta el máximo de alimentación",()=>{
+  const {run,state}=citySimulation();
+  run('var update=()=>{},modal=()=>{},t=0; S.e=30; mode="tavern"; townMeal()');
+  assert.equal(state().e,30);
+  run('tripTarget="city"; arrive(); townMeal(); S=readSave(key); townMeal()');
+  assert.equal(state().e,75);
+  run('S.day++; townMeal()');
+  assert.equal(state().e,100);
+});
+
+test("La camioneta espera la elección antes de arrancar y no viaja sin un destino válido",()=>{
+  const {run,state}=citySimulation();
+  run(`W=720; var R=Math.round,t=0,modal=m=>{mode=m};
+    startSequence("trip"); advance(.54); advance(.32); advance(.06)`);
+  assert.equal(run("mode"),"destinations");
+  run("arrive(); tripTarget='home'; arrive()");
+  assert.equal(state().time,480);
+  assert.equal(run("currentPlace()"),"home");
 });

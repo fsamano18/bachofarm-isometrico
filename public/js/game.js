@@ -8,7 +8,7 @@ function frame(now) {
     t += dt;
     if (milling) rotor = (rotor + dt * (S.mill.batch?.left ? 1.55 : .48)) % (2 * PI);
     if (t > toastTime && !$("note").hidden) $("note").hidden = true;
-    if (sequence) advance(dt);
+    if (sequence && !mode) advance(dt);
     else if (started && !mode) {
       const workTime = productionTime(dt);
       if (baking) tickOven(workTime);

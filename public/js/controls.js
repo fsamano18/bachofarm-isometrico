@@ -43,8 +43,8 @@ function click(x, y) {
     for (let h of hits) {
       if (
         h.mark &&
-        (stalls[h.o.k]
-          ? abs(u - h.x) < 33 && abs(v - h.y - h.mark) < 12
+        ((stalls[h.o.k] || townBuildings[h.o.k])
+          ? abs(u - h.x) < (townBuildings[h.o.k] ? 46 : 33) && abs(v - h.y - h.mark) < 12
           : hypot(u - h.x, v - h.y - h.mark) < 14)
       ) {
         walk(h.o.x, h.o.y, h.o);
@@ -148,11 +148,11 @@ window.onblur = () => {
 window.onkeyup = (e) => delete keys[e.key.toLowerCase()];
 window.onkeydown = (e) => {
   let k = e.key.toLowerCase();
-  if (!started || sequence) return;
+  if (!started || (sequence && mode !== "destinations")) return;
   if (k === "escape") {
     if (mode) modal("");
     else if (S.inside) startSequence("iris");
-    else if (S.market) travel();
+    else if (S.market || S.city) travel();
     return;
   }
   if (mode) return;
@@ -170,7 +170,7 @@ window.onkeydown = (e) => {
         y = S.y + fy,
         targets = [[x, y], [S.x + fx, S.y], [S.x, S.y + fy], ...[...dirs].map(([a, b]) => [S.x + a, S.y + b])];
       let best = targets.find(([i, j]) => area()[[i, j]] || (onFarm() && S.soil[[i, j]]));
-      if (best && (workshop() || S.market || tool !== 0)) walk(...best);
+      if (best && (workshop() || S.market || S.city || tool !== 0)) walk(...best);
       else walk(x, y);
     }
   }
@@ -180,5 +180,5 @@ window.onkeydown = (e) => {
     if (!e.repeat && /^[1-5]$/.test(k)) useMillTool(+k - 1);
   } else if (ranching) {
     if (/^[1-3]$/.test(k)) goPen(+k - 1);
-  } else if (!S.market && /^[1-5]$/.test(k)) select(+k - 1);
+  } else if (onFarm() && /^[1-5]$/.test(k)) select(+k - 1);
 };

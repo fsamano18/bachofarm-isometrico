@@ -18,8 +18,8 @@ function ride() {
     return;
   }
   g.save();
-  g.translate(-R(a * 160), R(a * 80) + R(drive * sin(44 * t)));
-  const diagonal = workshop() && !S.market;
+  g.translate(-R(a * 160), R(a * 80) + R((drive && u>=1) * sin(44 * t)));
+  const diagonal = S.city || (workshop() && onFarm());
   if (u >= 1 && u < 9.7) puff(39, diagonal ? -15 : -5);
   if (moving) {
     if (diagonal) {
@@ -68,9 +68,9 @@ function scenic() {
   puff(39, -4);
   g.restore();
   if (elapsed > 6.5) {
-    box(W / 2 - 118, H * 0.25, 236, 36, 8);
+    box(W / 2 - 160, H * 0.25, 320, 36, 8);
     label(
-      S.market ? (baking ? "Rumbo a la panadería" : milling ? "Rumbo al molino" : ranching ? "Rumbo al rancho" : "Rumbo a la granja") : "Rumbo al mercado",
+      "Destino · " + destinationName(tripTarget),
       W / 2,
       H * 0.25 + 25,
       21,
@@ -90,15 +90,17 @@ function drawObj(o, x, y) {
     started &&
     !sequence &&
     vv < y &&
-    vv > y - (k === "windmill" ? 120 : k === "well" ? 38 : 58) &&
-    abs(x - u) < (k === "house" || k === "oven" || k === "windmill" ? 48 : 22) &&
+    vv > y - (townBuildings[k] ? 140 : k === "windmill" ? 120 : k === "well" ? 38 : 58) &&
+    abs(x - u) < (townBuildings[k] ? 76 : k === "house" || k === "oven" || k === "windmill" ? 48 : 22) &&
     k !== "pond" && k !== "coop" && k !== "pasture" &&
     k !== "compost" &&
     k !== "exit"
   )
     g.globalAlpha = 0.52;
   let penIndex = pens.findIndex((p) => p.k === k);
-  if (baking && bakeryStations.includes(k)) {
+  if (townBuildings[k] || k==="parking") {
+    ({c, mark}=drawCityBuilding(k,lit));
+  } else if (baking && bakeryStations.includes(k)) {
     ({ c, mark } = drawBakery(k));
   } else if (milling && millStations.includes(k)) {
     ({ c, mark } = drawMillStation(k, lit));
@@ -187,7 +189,7 @@ function drawObj(o, x, y) {
       }
     if (k === "lamp" && lit) oval(0, -25, 18, 18, "#ffda8844");
   }
-  if (mark && !bakeryStations.includes(k) && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
+  if (mark && !townBuildings[k] && !bakeryStations.includes(k) && !sequence && !stalls[k] && penIndex < 0 && !(milling && millStations.includes(k))) {
     if (abs(u - x) < 18 && abs(vv - 16 - y - mark) < 25) mark = 0;
     else badge(k, 0, mark);
   }
@@ -245,6 +247,7 @@ function render() {
   if (iris) z *= 1 + 0.65 * focus;
   cx = R(W / 2 + panX - (room ? 20 * z : 0));
   cy = R(H * (started ? 0.48 : innerHeight < 500 ? 0.44 : 0.485) + panY + (room ? 20 * z : 0));
+  if (S.city) cy += R((innerHeight < 500 ? 81 : 47) * z);
   if (iris) {
     cx = R(cx * (1 - focus) + (W / 2 - (room ? 20 : 60) * z) * focus);
     cy = R(cy * (1 - focus) + (H / 2 + (room ? -45 : 70) * z) * focus);
@@ -274,6 +277,8 @@ function render() {
     wallSign("RECÁMARA", -56, -15, -1);
     wallSign("OFICINA", 118, 14, 1);
     wallSign("SALA", -113, 10, -1);
+  } else if (S.city) {
+    cityShadows();
   } else if (S.market) {
     layer(2, 7, (x, y) => festoon(x - 23, y, 100));
     layer(11, 2, (x, y) => festoon(x - 56, y, 100));
@@ -318,7 +323,7 @@ function render() {
     gem(x, y, 20, 10, "#ffffb966");
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
   }
-  for (let o of room ? inside : S.market ? plaza : exterior()) {
+  for (let o of room ? inside : streetMap()) {
     if (o.k === "coop" || o.k === "pasture") {
       penLayers(o, layer);
     }
@@ -377,6 +382,8 @@ function render() {
     for (let { o, x, y } of hits) {
       let light = {
         lamp: [0, -25],
+        tavern: [-24,-13],
+        townHall: [20,-12],
         house: [-46, -50],
         cafe: [33, -37],
         shed: [15, -28],

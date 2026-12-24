@@ -34,8 +34,9 @@ function setupIndicators() {
 }
 function visit(k) {
   if (!started || sequence || mode) return;
-  if (!onFarm()) return notify("Regresa al exterior de tu " + (baking ? "panadería" : milling ? "molino" : ranching ? "rancho" : "granja"));
-  const o = exterior().find(item => item.k === k);
+  if (S.city) k = k === "cafe" ? "tavern" : "fountain";
+  else if (!onFarm()) return notify("Regresa al exterior de tu " + (baking ? "panadería" : milling ? "molino" : ranching ? "rancho" : "granja"));
+  const o = streetMap().find(item => item.k === k);
   walk(o.x, o.y, o);
 }
 $("drink").onclick = () => visit("well");
@@ -93,6 +94,8 @@ function updateHydration() {
   $("water").style.width = S.hydration + "%";
 }
 function update() {
+  $("drink").title = S.city ? "Beber de la fuente" : "Ir al pozo y beber agua";
+  $("eat").title = S.city ? "Ir a la taberna" : "Ir al comedor";
   updateHotbar();
   updateHydration();
   $("en").textContent = S.e + "%";
@@ -117,6 +120,10 @@ function chooseSeed(x, y) {
   modal("seeds");
 }
 function modal(m) {
+  if (!m && mode==="destinations" && !tripTarget) {
+    // Al cancelar, el conductor baja sin consumir tiempo de viaje.
+    elapsed=10.09;
+  }
   mode = m;
   $("overlay").hidden = !m;
   keys = {};
@@ -126,6 +133,7 @@ function modal(m) {
   path = [];
   pending = null;
   sound("page");
+  if (cityPanel(m)) return;
   if (workshop()) return millPanel(m);
   if (m === "tools" || m === "seeds") {
     const first = m === "tools" ? 0 : 2;
@@ -222,6 +230,17 @@ function modal(m) {
 $("overlay").onclick = (e) => {
   let b = e.target.dataset;
   if (e.target === $("overlay")) modal("");
+  else if (e.target.closest("[data-route]") && mode==="destinations") {
+    const target=e.target.closest("[data-route]").dataset.route;
+    if (!routeOptions().includes(target)) return;
+    tripTarget=target;
+    modal("");
+    $("skip").hidden=false;
+  } else if (b.visit && S.city) {
+    const o=city.find(item=>item.k===b.visit);
+    modal("");
+    walk(o.x,o.y,o);
+  } else if (b.dine !== undefined) townMeal();
   else if (b.eat !== undefined) taste(+b.eat);
   else if (baking && e.target.closest("[data-bake]")) bakeryCommand(e.target.closest("[data-bake]").dataset.bake);
   else if (workshop() && e.target.closest("[data-mill]")) millCommand(e.target.closest("[data-mill]").dataset.mill);

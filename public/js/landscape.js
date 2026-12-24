@@ -421,7 +421,7 @@ function millPickup(door, driver, light, brake, wheel) {
   }, 104, 90, 52, 62);
 }
 function pickup(door, driver, light, brake, wheel, side = false) {
-  if (workshop() && !S.market && !side) return millPickup(door, driver, light, brake, wheel);
+  if ((S.city || (workshop() && onFarm())) && !side) return millPickup(door, driver, light, brake, wheel);
   return sprite(
     "truck" + [door, driver, light, brake, wheel, side, ranching, milling, baking],
     () => {
@@ -579,6 +579,7 @@ function farmer(dir, step, act, breath) {
 }
 
 function ground(room) {
+  if (S.city) return sprite("cityGround", cityGround, 800, 460, 400, 210);
   if (S.market) return sprite("paving", paving, 800, 460, 400, 210);
   return sprite(
     "ground" + room + milling + baking,

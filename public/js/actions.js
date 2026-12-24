@@ -63,6 +63,10 @@ function walk(x, y, o, order) {
     targets = [[4, 7]];
     dist = 0;
   }
+  if (o?.k === "townHall" || o?.k === "tavern") {
+    targets = o.k === "townHall" ? [[7,6]] : [[11,6]];
+    dist = 0;
+  }
   const pen = pens.find((p) => p.k === o?.k);
   if (pen) {
     targets = [pen.work];
@@ -141,7 +145,18 @@ function interact(x, y, o, k = tool, order) {
       case "goods":
         modal(o.k);
         break;
+      case "townHall":
+      case "tavern":
+        modal(o.k);
+        break;
+      case "parking":
+        notify("Estacionamiento · 5 cajones. Tu camioneta está en el 1.");
+        break;
       case "visitor":
+        if (S.city) {
+          notify(["El ayuntamiento lleva el registro de tus tareas.", "La taberna sirve guiso con pan.", "Dejé la camioneta junto a la plaza."][o.v]);
+          break;
+        }
         if (baking) { notify(pastries[o.v].name+" · "+pastries[o.v].benefit); break; }
         if (milling) {
           notify(["El panadero compra harina.", "El ganadero busca alimento animal.", "El agricultor necesita fertilizante."][o.v]);
@@ -159,7 +174,11 @@ function interact(x, y, o, k = tool, order) {
         notify("Mercado del Valle · Abierto todos los días");
         break;
       case "fountain":
-        notify("El agua fresca de la plaza");
+        if (S.city) {
+          S.hydration = 100;
+          sound("fill");
+          notify("Agua de la fuente · Hidratación al 100%");
+        } else notify("El agua fresca de la plaza");
         break;
       case "house":
       case "exit":
@@ -340,7 +359,7 @@ function move(dt) {
     if (S.hydration > 0) {
       S.hydration--;
       updateHydration();
-      if (!S.hydration) notify("Tienes sed. Toca el pozo para beber.");
+      if (!S.hydration) notify(S.city ? "Tienes sed. Toca la fuente para beber." : "Tienes sed. Toca el pozo para beber.");
     }
     if (t > nextStep) {
       sound("step");
@@ -356,9 +375,10 @@ function move(dt) {
     if (selection.remaining <= 0) selection = null;
   }
 }
-const parkedTruck = () => (S.market ? plaza : exterior()).find(o => o.k === "truck");
+const streetMap = () => S.city ? city : S.market ? plaza : exterior();
+const parkedTruck = () => streetMap().find(o => o.k === "truck");
 const truckDoor = truck => [truck.x + 1.5, truck.y + 0.5];
-let afterExit = false;
+let afterExit = false, tripTarget = null;
 function travel() {
   if (!started || sequence || mode) return;
   if (S.inside) {
@@ -370,7 +390,7 @@ function travel() {
   }
 }
 $("skip").onclick = () => {
-  if (sequence === "trip") {
+  if (sequence === "trip" && !mode && (tripTarget || elapsed >= 8)) {
     if (elapsed < 8) arrive();
     elapsed = 11.5;
     advance(0.11);
@@ -378,6 +398,10 @@ $("skip").onclick = () => {
 };
 function reset() {
   panX = panY = 0;
+  if (S.city) {
+    zoom = innerHeight < 500 ? 0.88 : 0.94;
+    return;
+  }
   zoom = started
     ? S.market
       ? innerHeight > innerWidth * 1.26
@@ -405,7 +429,8 @@ function startSequence(k) {
   toastTime = 0;
   sound(k === "trip" ? "car" : k === "iris" ? "door" : "sleep");
   if (k === "trip") {
-    $("skip").hidden = false;
+    tripTarget = null;
+    $("skip").hidden = true;
     zoom = min(1, W / 810);
     panX = R(34 * zoom);
     panY = 0;
@@ -420,7 +445,10 @@ function place(x, y) {
   reset();
 }
 function arrive() {
-  S.market = !S.market;
+  if (!routeOptions().includes(tripTarget)) return;
+  const target = tripTarget;
+  S.market = target === "market";
+  S.city = target === "city";
   [S.x, S.y] = truckDoor(parkedTruck());
   px = S.x;
   py = S.y;
@@ -457,6 +485,10 @@ function advance(dt) {
     sound("morning");
   }
   if (sequence === "trip") {
+    if (at(0.92)) {
+      modal("destinations");
+      return;
+    }
     for (let [n, k] of [
       [0.85, "car"],
       [1, "engine"],
@@ -475,9 +507,9 @@ function advance(dt) {
     if (sequence === "trip") {
       reset();
       $("skip").hidden = true;
-      if (!S.market && !workshop()) panX = min(0.32 * W, max(0, 260 * zoom - W * 0.35));
+      if (onFarm() && !workshop()) panX = min(0.32 * W, max(0, 260 * zoom - W * 0.35));
       notify(
-        S.market
+        !tripTarget ? "Viaje cancelado" : S.city ? "Ciudad Dorada · Ayuntamiento y taberna" : S.market
           ? "Mercado del Valle · Elige un puesto"
           : baking ? "De vuelta en la panadería" : milling ? "De vuelta en el molino" : ranching
             ? "De vuelta en el rancho"
@@ -485,6 +517,7 @@ function advance(dt) {
         3,
       );
     }
+    tripTarget = null;
     sequence = "";
     if (afterExit) {
       afterExit = false;

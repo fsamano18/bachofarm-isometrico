@@ -4,11 +4,11 @@ const outside = [],
   inside = [],
   millMap = [],
   bakeryMap = [],
-  blocks = [{}, {}, {}, {}, {}, {}];
+  blocks = [{}, {}, {}, {}, {}, {}, {}];
 const exterior = () => baking ? bakeryMap : milling ? millMap : ranching ? ranchMap : outside;
 function add(k, x, y, w = 1, h = 1, room = false) {
   let o = { k, x: x + (w - 1) / 2, y: y + (h - 1) / 2, cells: [], v: rand(3) };
-  [outside, inside, plaza, ranchMap, millMap, bakeryMap][+room].push(o);
+  [outside, inside, plaza, ranchMap, millMap, bakeryMap, city][+room].push(o);
   for (let i = x; i < x + w; i++)
     for (let j = y; j < y + h; j++) {
       blocks[+room][[i, j]] = o;
@@ -74,13 +74,14 @@ function setupWorld() {
   ])
     add(k, x, y, w, h, true);
   marketMap();
+  buildCity();
   buildRanch();
   add("well", 10, 7);
   buildMill();
   buildBakery();
 }
-const onFarm = () => !S.inside && !S.market;
-const area = () => blocks[S.market ? 2 : S.inside ? 1 : baking ? 5 : milling ? 4 : ranching ? 3 : 0],
+const onFarm = () => !S.inside && !S.market && !S.city;
+const area = () => blocks[S.city ? 6 : S.market ? 2 : S.inside ? 1 : baking ? 5 : milling ? 4 : ranching ? 3 : 0],
   valid = (x, y) => x >= 1 && y >= 1 && x <= (S.inside ? 9 : 16) && y <= (S.inside ? 7 : 16),
   free = (x, y) => valid(x, y) && !area()[[x, y]];
 function road(x, y) {

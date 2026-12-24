@@ -33,6 +33,7 @@ function initialState(ranch, mill = false, baker = false) {
     y: 10,
     inside: false,
     market: false,
+    city: false,
     mute: false,
   };
   if (baker) {
@@ -69,7 +70,8 @@ function readSave(slot) {
       for (let a of Object.values(data.soil)) if (a.i > 2) a.i = 2;
     }
     if (!Number.isFinite(data.hydration)) data.hydration = 100;
-    data.market = !!data.market && !data.inside;
+    data.city = !!data.city && !data.inside;
+    data.market = !data.city && !!data.market && !data.inside;
     return data;
   } catch {
     return null;
@@ -118,7 +120,9 @@ function chooseRole(i) {
   key = [farmKey, ranchKey, millKey, bakeryKey][i];
   S = slots[i] || initialState(ranching, milling, baking);
   if (!workshop() && !ranching) relocatePlots(S.soil);
-  if (onFarm() && !free(S.x, S.y)) {
+  if (S.city && !free(S.x,S.y)) {
+    [S.x,S.y]=truckDoor(parkedTruck());
+  } else if (onFarm() && !free(S.x, S.y)) {
     S.x = 8;
     S.y = 10;
   }
@@ -150,7 +154,7 @@ function chooseRole(i) {
   update();
   sound("morning");
   notify(
-    S.market
+    S.city ? "Ciudad Dorada · Ayuntamiento y taberna" : S.market
       ? "Elige un puesto para comprar o vender"
       : S.inside
         ? "Bienvenido a casa"

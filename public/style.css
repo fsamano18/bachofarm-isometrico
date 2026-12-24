@@ -488,3 +488,5 @@ button,
   #choices button { flex-direction:row; justify-content:center; font-size:16px; }
   #choices canvas { width:36px; }
 }
+#modal .route { display:block; width:95%; margin:16px auto; padding:10px; }
+.route small { display:block; margin-top:4px; }
