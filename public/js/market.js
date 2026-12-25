@@ -35,15 +35,9 @@ function marketMap() {
     [10, 3],
     [15, 7],
     [14, 12],
-    [6, 12],
   ])
     put("lamp", x, y);
-  for (let [x, y] of [
-    [3, 6],
-    [7, 12],
-    [13, 10],
-  ])
-    put("bench", x, y, 2);
+  put("bench", 3, 6, 2);
   for (let [x, y] of [
     [13, 12],
     [2, 6],
@@ -51,13 +45,7 @@ function marketMap() {
     [15, 9],
   ])
     put("flowers", x, y);
-  for (let [x, y] of [
-    [4, 7],
-    [11, 7],
-    [12, 11],
-    [9, 7],
-  ])
-    put("visitor", x, y);
+  put("visitor", 4, 7);
 }
 function paving() {
   g.save();

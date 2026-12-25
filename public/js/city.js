@@ -13,8 +13,8 @@ function buildCity() {
   put("townHall", 2, 5, 5, 4);
   put("foodStall", 10, 4, 3, 2);
   put("fountain", 9, 8, 3, 3);
-  for (const [x, y] of [[4, 10], [8, 4], [12, 6], [14, 11]]) put("lamp", x, y);
-  for (const [x, y] of [[5, 10], [10, 6], [14, 10]]) put("visitor", x, y);
+  for (const [x, y] of [[4, 10], [8, 4], [16, 1], [14, 11]]) put("lamp", x, y);
+  put("visitor", 5, 10);
 }
 const currentPlace = () => (S.city ? "city" : S.market ? "market" : "home");
 const routeOptions = () => ["city", "market", "home"].filter((id) => id !== currentPlace());

@@ -643,3 +643,18 @@ test("El avatar rodea al peatón aunque ya hubiera iniciado la ruta", () => {
   run("path=[[4,12],[3,12]]; move(.04)");
   assert.ok(run("path.length && !pedestrianBlocks(S.x,S.y,...path[0]) && path.at(-1).join()==='3,12'"));
 });
+
+test("La ciudad despeja el puesto de comida y traslada la lámpara a la esquina derecha", () => {
+  const {run} = citySimulation();
+  run('tripTarget="city"; arrive()');
+  assert.equal(run('city.filter(o=>o.k==="visitor").length + visitors().length'), 3);
+  assert.ok(run('free(10,6) && free(12,6) && area()[[16,1]].k==="lamp"'));
+});
+
+test("El mercado despeja la fuente y el segundo cajón sin quitar la banca lateral", () => {
+  const {run} = citySimulation();
+  run('tripTarget="market"; arrive()');
+  assert.equal(run('plaza.filter(o=>o.k==="visitor").length + visitors().length'), 4);
+  assert.ok(run('free(6,12) && free(7,12) && free(8,12) && free(13,10) && free(14,10)'));
+  assert.equal(run('area()[[3,6]].k'), "bench");
+});

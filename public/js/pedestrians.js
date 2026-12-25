@@ -6,15 +6,10 @@ const pedestrianRoutes = {
     [5, 4, 5, 9],
     [7, 7, 7, 11],
     [12, 6, 12, 10],
-    [14, 6, 14, 9],
-    [11, 8, 11, 12],
   ],
   city: [
     [4, 12, 14, 12],
     [7, 5, 7, 10],
-    [9, 3, 9, 7],
-    [15, 5, 15, 8],
-    [4, 3, 8, 3],
   ],
   sidewalks: [
     [6, 17.25, 16, 17.25],
@@ -156,7 +151,7 @@ function walkingVisitors(layer) {
   const people = visitors();
   people.forEach(({pose}, id) => draw(pose, id));
   pedestrianRoutes.sidewalks.forEach((route, i) => {
-    const id = people.length + i;
+    const id = 5 + i; // Los dos últimos diseños corresponden a las aceras exteriores.
     draw(pedestrianPose(route, id, t), id);
   });
 }
