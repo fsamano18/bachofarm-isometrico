@@ -174,21 +174,10 @@ function chooseRole(i) {
     S.y = 10;
   }
   if (soundChanged) S.mute = muted;
-  if (workshop()) {
-    tool = 0;
-    stalls.buy = "Insumos";
-    stalls.goods = "Ciudad";
-  } else if (ranching) {
+  tool = isFarmer() ? 4 : 0;
+  if (ranching) {
     names = productNames;
-    tool = 0;
     sell = ranchPrices();
-    stalls.buy = "Insumos";
-    stalls.goods = "Ciudad";
-  }
-  if (isFarmer()) {
-    tool = 4;
-    stalls.buy="Insumos";
-    stalls.goods="Ciudad";
   }
   started = true;
   px = S.x;

@@ -22,10 +22,10 @@ function bakeryCommand(command) {
 }
 function foodMenu() {
   const rows = pastries.map((item, i) => {
-    if (!baking && i === 0) return "";
-    const disabled = (baking ? !S.stock[i] : S.money < item.price) || (!i && S.e >= 100);
+    const ownStock = baking && !S.market;
+    const disabled = (ownStock ? !S.stock[i] : S.money < item.price) || (!i && S.e >= 100);
     return `<div class="mill-item"><span>${item.name}<small>${item.benefit}</small></span>
-      <button data-eat="${i}" ${disabled ? "disabled" : ""}>${baking ? "Comer" : "Comer · $" + item.price}</button></div>`;
+      <button data-eat="${i}" ${disabled ? "disabled" : ""}>${ownStock ? "Comer" : "Comer · $" + item.price}</button></div>`;
   });
   return (
     "<h3>Panadería · Consumo inmediato</h3>" +

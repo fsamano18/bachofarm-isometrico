@@ -133,9 +133,10 @@ function useBakingTool(i, order) {
 }
 function taste(i) {
   const item = pastries[i];
-  if (!item || (baking ? !S.stock[i] : !S.market || S.money < item.price)) return;
+  const ownStock = baking && !S.market;
+  if (!item || (ownStock ? !S.stock[i] : !S.market || S.money < item.price)) return;
   if (i === 0 && S.e >= 100) return;
-  if (baking) S.stock[i]--;
+  if (ownStock) S.stock[i]--;
   else S.money -= item.price;
   if (!i) S.e = Math.min(100, S.e + 35);
   else S.bonusSeconds = (S.bonusSeconds || 0) + (i === 1 ? 10 : 5);

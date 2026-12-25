@@ -1,13 +1,13 @@
 "use strict";
-// Plaza del mercado. Las tres tiendas comparten existencias con la granja.
-const stalls = { sell: "Vender", goods: "Comprar", buy: "Semillas" };
+// Plaza del mercado. Los dos puestos comerciales comparten existencias con la granja.
+const stalls = { sell: "Vender", buy: "Comprar" };
 const plaza = [];
 function marketMap() {
   const put = (k, x, y, w = 1, h = 1) => add(k, x, y, w, h, 2);
   placeParking(put);
   put("sell", 3, 9, 2, 3);
-  put("goods", 7, 4, 3, 2);
-  put("buy", 12, 4, 3, 2);
+  put("buy", 7, 4, 3, 2);
+  put("foodStall", 12, 4, 3, 2);
   put("fountain", 9, 9, 2, 2);
   put("bell", 2, 2, 2, 2);
   for (let [x, y] of [
@@ -17,7 +17,6 @@ function marketMap() {
     [9, 1],
     [14, 1],
     [16, 3],
-    [16, 6],
     [16, 11],
   ])
     put("oak", x, y);
@@ -33,7 +32,6 @@ function marketMap() {
     [2, 12],
     [5, 3],
     [10, 3],
-    [15, 7],
     [14, 12],
   ])
     put("lamp", x, y);
@@ -98,18 +96,19 @@ function paving() {
   parkingSurface();
   for (let o of plaza) {
     let [x, y] = iso(o.x - 0.5, o.y - 0.5);
-    if (stalls[o.k]) {
+    const stand = stalls[o.k] || o.k === "foodStall";
+    if (stand) {
       gem(x, y, 63, 32, 1);
       gem(x, y, 61, 31, stallsColor(o.k));
       gem(x, y, 55, 28, 7);
       gem(x, y, 51, 26, stallsColor(o.k));
     }
-    oval(x + 6, y + 4, stalls[o.k] ? 43 : 17, stalls[o.k] ? 15 : 6, "#39233335");
+    oval(x + 6, y + 4, stand ? 43 : 17, stand ? 15 : 6, "#39233335");
   }
   g.restore();
 }
 function stallsColor(k) {
-  return k === "sell" ? 18 : k === "goods" ? 25 : 45;
+  return k === "sell" ? 18 : k === "buy" ? 25 : 45;
 }
 function merchant(x, y, v) {
   g.save();
@@ -139,7 +138,7 @@ function stallImage(k, lit, display = null) {
     () => {
       const goods = display?.goods ?? (baking ? pastryArt : milling ? millProduct : ranching ? animalProduct : produce);
       let color = display?.shade ?? stallsColor(k),
-        light = display?.color ?? (k === "sell" ? 19 : k === "goods" ? 26 : 46);
+        light = display?.color ?? (k === "sell" ? 19 : k === "buy" ? 26 : 46);
       if (k === "sell") g.scale(-1, 1);
       block(-27, -16, 0, 54, 5, 27, 6, 40, 2);
       for (let i = 0; i < 3; i++) {
@@ -147,7 +146,7 @@ function stallImage(k, lit, display = null) {
         goods(i, -6 + i * 18, -36 + i * 9);
       }
       for (let u of [-26, 23]) for (let v of [-15, 12]) block(u, v, 0, 3, 3, 59, 6, 5, 2);
-      merchant(0, -6, display ? display.id % 3 : k === "sell" ? 0 : k === "goods" ? 1 : 2);
+      merchant(0, -6, display ? display.id % 3 : k === "sell" ? 0 : k === "buy" ? 1 : 2);
       block(-27, 6, 0, 54, 13, 13, 5, 40, 2);
       for (let j = 0; j < 9; j++) frontPanel(-26 + j * 6, 19, 2, 5, 10, j % 2 ? 5 : 41);
       block(-28, 5, 12, 56, 15, 3, 6, 5, 3);

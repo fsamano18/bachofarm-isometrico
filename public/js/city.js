@@ -60,14 +60,15 @@ function cityPanel(m) {
       (eaten || S.e >= 100 ? "disabled" : "") +
       ">" +
       (eaten ? "Vuelve mañana" : S.e >= 100 ? "Ya estás satisfecho" : "Comer · +45 de alimentación") +
-      "</button><p>Una comida gratuita al día por cortesía de la ciudad.</p>";
+      "</button><p>Una comida gratuita al día entre la ciudad y el mercado.</p>";
+    if (S.market) html += "<p>Oro disponible · $" + S.money + "</p>" + foodMenu();
   } else return false;
   $("modal").innerHTML = close + html;
   $("modal").scrollTop = 0;
   return true;
 }
 function townMeal() {
-  if (!S.city || mode !== "foodStall" || S.tavernDay === S.day || S.e >= 100) return;
+  if ((!S.city && !S.market) || mode !== "foodStall" || S.tavernDay === S.day || S.e >= 100) return;
   const amount = Math.min(45, 100 - S.e);
   S.e += amount;
   S.tavernDay = S.day;

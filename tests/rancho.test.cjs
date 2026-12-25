@@ -586,7 +586,7 @@ test("El mercado reserva cinco cajones y mantiene accesibles la camioneta y los 
   assert.equal(run("parkingBays.length"), 5);
   assert.ok(run("plaza.every(o=>o.cells.every(c=>area()[c]===o))"));
   assert.ok(run("parkingBays.every(({x,y},i)=>[-.5,.5].every(a=>[-.5,.5].every(b=>i ? free(x+a,y+b) : area()[[x+a,y+b]]===parkedTruck())))"));
-  for (const k of ["parking", "sell", "goods", "buy", "truck"]) {
+  for (const k of ["parking", "sell", "buy", "foodStall", "truck"]) {
     run(`{const o=plaza.find(obj=>obj.k==="${k}"); walk(o.x,o.y,o)}`);
     assert.equal(run("pending?.o.k"), k);
     run("if(path.length) [S.x,S.y]=path.at(-1); pending=null");
@@ -657,4 +657,27 @@ test("El mercado despeja la fuente y el segundo cajón sin quitar la banca later
   assert.equal(run('plaza.filter(o=>o.k==="visitor").length + visitors().length'), 4);
   assert.ok(run('free(6,12) && free(7,12) && free(8,12) && free(13,10) && free(14,10)'));
   assert.equal(run('area()[[3,6]].k'), "bench");
+});
+
+test("El mercado separa las tiendas y deja despejado el puesto de comida", () => {
+  const {run} = citySimulation();
+  run('tripTarget="market"; arrive()');
+  assert.equal(run('stalls[area()[[8,4]].k]'), "Comprar");
+  assert.equal(run('stalls[area()[[3,10]].k]'), "Vender");
+  assert.ok(run('free(16,6) && free(15,7) && area()[[13,4]].k==="foodStall"'));
+  run('walk(13,4)');
+  assert.equal(run('selection.destination.join()'), "13,6");
+});
+
+test("La ración diaria es compartida y comprar pan en el mercado descuenta oro", () => {
+  const {run,state} = citySimulation();
+  run('var update=()=>{},modal=()=>{},t=0; tripTarget="market"; arrive(); S.e=10; mode="foodStall"; townMeal()');
+  assert.equal(state().e,55);
+  run('S.money=7; taste(0)');
+  assert.equal(state().e,55);
+  run('S.money=8; taste(0)');
+  assert.equal(state().money,0);
+  assert.equal(state().e,90);
+  run('tripTarget="city"; arrive(); townMeal()');
+  assert.equal(state().e,90);
 });

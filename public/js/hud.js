@@ -22,7 +22,7 @@ function setupIndicators() {
 }
 function visit(k) {
   if (!started || sequence || mode) return;
-  if (S.city) k = k === "cafe" ? "foodStall" : "fountain";
+  if (S.city || (S.market && k === "cafe")) k = k === "cafe" ? "foodStall" : "fountain";
   else if (!onFarm()) return notify("Regresa al exterior de tu " + (baking ? "panadería" : milling ? "molino" : ranching ? "rancho" : "granja"));
   const o = streetMap().find(item => item.k === k);
   walk(o.x, o.y, o);
@@ -87,7 +87,7 @@ function updateHydration() {
 }
 function update() {
   $("drink").title = S.city ? "Beber de la fuente" : "Ir al pozo y beber agua";
-  $("eat").title = S.city ? "Ir al puesto de comida" : "Ir al comedor";
+  $("eat").title = S.city || S.market ? "Ir al puesto de comida" : "Ir al comedor";
   updateHotbar();
   updateHydration();
   $("en").textContent = S.e + "%";

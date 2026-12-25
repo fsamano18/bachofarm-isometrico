@@ -40,7 +40,7 @@ function farmPanel(m) {
       shed: "Bodega del agricultor",
       nursery: "Vivero de la ciudad",
       surplus: "Venta a la ciudad",
-    }[m] || "Mercado del Valle";
+    }[m] || stalls[m] || "Mercado del Valle";
   let html = `<button style="float:right" data-m="">X</button><h2>${title}</h2>
     <div class="mill-sub">Día ${S.day} · ${S.money} de oro · Alimentación ${S.e}%</div>`;
   if (m === "tools") {
@@ -93,13 +93,6 @@ function farmPanel(m) {
   } else {
     const buying = m === "buy" || m === "nursery",
       direct = m === "sell";
-    if (S.market)
-      html +=
-        '<div class="tabs">' +
-        Object.entries(stalls)
-          .map(([k, n]) => `<button data-m="${k}" class="${k === m ? "chosen" : ""}">${n}</button>`)
-          .join("") +
-        "</div>";
     html +=
       "<h3>" +
       (buying ? "Comprar a proveedores" : direct ? "Vender a clientes" : "Excedentes · Precio fijo") +
@@ -118,7 +111,6 @@ function farmPanel(m) {
         "</div>";
     });
     if (!buying) html += button("all", "Vender todo", !S.stock.some(Boolean));
-    if (m === "buy") html += foodMenu();
     if (S.city) html += ' <button data-m="townHall">Ayuntamiento</button>';
   }
   panel.innerHTML = html;

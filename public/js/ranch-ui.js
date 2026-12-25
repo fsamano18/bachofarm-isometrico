@@ -68,7 +68,7 @@ function ranchPanel(m) {
       desk: "Escritorio del rancho",
       livestock: "Producción del rancho",
       surplus: "Venta a la ciudad",
-    }[m] || "Mercado del Valle";
+    }[m] || stalls[m] || "Mercado del Valle";
   let html = `<button style="float:right" data-m="">X</button><h2>${title}</h2>
     <div class="mill-sub">Día ${S.day} · ${S.money} de oro · Alimentación ${S.e}%</div>`;
   if (m === "livestock") {
@@ -109,19 +109,11 @@ function ranchPanel(m) {
     if (onFarm()) html += btn("produce", "Producir") + " ";
     html += '<button data-m="trip">Viajar</button>';
   } else {
-    if (S.market)
-      html +=
-        '<div class="tabs">' +
-        Object.entries(stalls)
-          .map(([k, n]) => `<button data-m="${k}" class="${m === k ? "chosen" : ""}">${n}</button>`)
-          .join("") +
-        "</div>";
     if (m === "buy") {
       ["Alimento animal", "Pan"].forEach((name, j) => {
         const price = ranchCosts()[j];
         html += `<div class="mill-item">${pic(j ? "bread" : "feed")}<span>${name} ×${j ? S.bread : h.feed}<small>${j ? "Panadero" : "Molinero"} · $${price}</small></span>${btn("buy-" + j + "-1", "+1", S.money < price)}${btn("buy-" + j + "-5", "+5", S.money < price * 5)}</div>`;
       });
-      html += foodMenu();
     } else {
       const city = m !== "sell";
       html += city

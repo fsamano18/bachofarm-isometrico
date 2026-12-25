@@ -40,7 +40,7 @@ function useMillTool(i) {
   tool = i;
   if (i === 4) {
     if (S.e === 100) notify("Ya estás satisfecho");
-    else if (!S.mill.inputs[3]) notify("Compra pan en el puesto de insumos");
+    else if (!S.mill.inputs[3]) notify("Busca pan en el puesto Comprar");
     else {
       S.mill.inputs[3]--;
       const gain = Math.min(35, 100 - S.e);
@@ -87,7 +87,7 @@ function millPanel(m) {
   const { inputs, batch } = baking ? S.bakery : S.mill;
   const shop = !!stalls[m];
   const title = shop
-    ? "Mercado del Valle"
+    ? stalls[m]
     : baking
       ? m === "production"
         ? "Horno de piedra"
@@ -107,24 +107,14 @@ function millPanel(m) {
   html +=
     '<div class="mill-sub">Día ' + S.day + " · " + S.money + " de oro · Alimentación " + S.e + "%</div>";
   if (shop) {
-    html +=
-      '<div class="tabs">' +
-      Object.entries(stalls)
-        .map(
-          ([k, name]) =>
-            '<button data-m="' + k + '" class="' + (k === m ? "chosen" : "") + '">' + name + "</button>",
-        )
-        .join("") +
-      "</div>";
-    const buying = m === "buy",
-      city = m === "goods";
+    const buying = m === "buy";
     html +=
       "<h3>" +
-      (buying ? "Comprar a proveedores" : city ? "Vender excedentes a la ciudad" : "Vender a clientes") +
+      (buying ? "Comprar a proveedores" : "Vender a clientes") +
       "</h3>";
     (buying ? (baking ? ingredients : supplies) : baking ? pastries : recipes).forEach((item, i) => {
       const n = buying ? inputs[i] : S.stock[i],
-        price = city ? item.city : item.price;
+        price = item.price;
       const row =
         '<div class="mill-item">' +
         image(buying ? "input" : "output", i) +
@@ -133,7 +123,7 @@ function millPanel(m) {
         " ×" +
         n +
         "<small>" +
-        (buying ? item.source : city ? "Ciudad" : item.buyer) +
+        (buying ? item.source : item.buyer) +
         " · " +
         price +
         " de oro</small></span>";
@@ -234,7 +224,6 @@ function millPanel(m) {
       (onFarm() ? button("mill", "Ir al molino") : "") +
       '<button data-m="trip">Mercado</button></div>';
   }
-  if (milling && m === "buy") html += foodMenu();
   const panel = $("modal");
   panel.innerHTML = html;
   panel.querySelectorAll("canvas").forEach((c) => millIcon(c, c.dataset.kind, +c.dataset.index));

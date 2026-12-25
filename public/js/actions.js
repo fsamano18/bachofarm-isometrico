@@ -64,7 +64,7 @@ function walk(x, y, o, order, ignorePeople = false) {
     dist = 0;
   }
   if (o?.k === "townHall" || o?.k === "foodStall") {
-    targets = o.k === "townHall" ? [[7,6]] : [[11,6]];
+    targets = o.k === "townHall" ? [[7,6]] : [[o.x,6]];
     dist = 0;
   }
   const pen = pens.find((p) => p.k === o?.k);
@@ -144,9 +144,6 @@ function interact(x, y, o, k = tool, order) {
         break;
       case "sell":
       case "buy":
-      case "goods":
-        modal(o.k);
-        break;
       case "townHall":
       case "foodStall":
         modal(o.k);
