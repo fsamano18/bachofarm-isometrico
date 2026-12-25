@@ -387,7 +387,6 @@ function render() {
     for (let { o, x, y } of hits) {
       let light = {
         lamp: [0, -25],
-        foodStall: [-24,-13],
         townHall: [20,-12],
         house: [-46, -50],
         cafe: [33, -37],
