@@ -45,7 +45,7 @@ function click(x, y) {
         h.mark &&
         (h.timer ? abs(u - h.x) <= 21 && abs(v - h.y - h.mark) <= 10
           : (stalls[h.o.k] || townBuildings[h.o.k])
-          ? abs(u - h.x) < (townBuildings[h.o.k] ? 46 : 33) && abs(v - h.y - h.mark) < 12
+          ? abs(u - h.x) < (h.o.k === "foodStall" ? 56 : townBuildings[h.o.k] ? 46 : 33) && abs(v - h.y - h.mark) < 12
           : hypot(u - h.x, v - h.y - h.mark) < 14)
       ) {
         walk(h.o.x, h.o.y, h.o);

@@ -63,7 +63,7 @@ function walk(x, y, o, order, ignorePeople = false) {
     targets = [[4, 7]];
     dist = 0;
   }
-  if (o?.k === "townHall" || o?.k === "tavern") {
+  if (o?.k === "townHall" || o?.k === "foodStall") {
     targets = o.k === "townHall" ? [[7,6]] : [[11,6]];
     dist = 0;
   }
@@ -148,7 +148,7 @@ function interact(x, y, o, k = tool, order) {
         modal(o.k);
         break;
       case "townHall":
-      case "tavern":
+      case "foodStall":
         modal(o.k);
         break;
       case "parking":
@@ -156,7 +156,7 @@ function interact(x, y, o, k = tool, order) {
         break;
       case "visitor":
         if (S.city) {
-          notify(["El ayuntamiento lleva el registro de tus tareas.", "La taberna sirve guiso con pan.", "Dejé la camioneta junto a la plaza."][o.v]);
+          notify(["El ayuntamiento lleva el registro de tus tareas.", "El puesto de comida sirve guiso con pan.", "Dejé la camioneta junto a la plaza."][o.v]);
           break;
         }
         if (baking) { notify(pastries[o.v].name+" · "+pastries[o.v].benefit); break; }
@@ -516,7 +516,7 @@ function advance(dt) {
       $("skip").hidden = true;
       if (onFarm() && !workshop()) panX = min(0.32 * W, max(0, 260 * zoom - W * 0.35));
       notify(
-        !tripTarget ? "Viaje cancelado" : S.city ? "Ciudad Dorada · Ayuntamiento y taberna" : S.market
+        !tripTarget ? "Viaje cancelado" : S.city ? "Ciudad Dorada · Ayuntamiento y puesto de comida" : S.market
           ? "Mercado del Valle · Elige un puesto"
           : baking ? "De vuelta en la panadería" : milling ? "De vuelta en el molino" : ranching
             ? "De vuelta en el rancho"

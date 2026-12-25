@@ -387,7 +387,7 @@ test("La ciudad tiene cinco plazas, acceso a los edificios y regreso a la camion
   assert.equal(run("parkingBays.length"),5);
   assert.ok(run("city.every(o=>o.cells.every(c=>area()[c]===o))"));
   assert.ok(run("parkingBays.slice(1).every(({x,y})=>[-.5,.5].every(i=>[-.5,.5].every(j=>free(x+i,y+j))))"));
-  for(const k of ["townHall","tavern","fountain","truck"]){
+  for(const k of ["townHall","foodStall","fountain","truck"]){
     run(`{const o=streetMap().find(item=>item.k==="${k}");walk(o.x,o.y,o)}`);
     assert.equal(run("pending?.o.k"),k);
     run("if(path.length) [S.x,S.y]=path.at(-1); pending=null");
@@ -410,9 +410,19 @@ test("Cada rol puede viajar entre los tres destinos y guardar la ciudad sin modi
   }
 });
 
-test("La taberna sirve una comida diaria y respeta el máximo de alimentación",()=>{
+test("La plaza conserva las lámparas y deja despejados los accesos a la fuente",()=>{
+  const {run}=citySimulation();
+  run('tripTarget="city"; arrive()');
+  assert.ok(run('city.every(o=>["truck","parking","townHall","foodStall","fountain","lamp","visitor"].includes(o.k))'));
+  assert.equal(run('city.filter(o=>o.k==="lamp").length'),4);
+  assert.ok(run('free(8,8) && free(8,10) && free(12,8) && free(13,7) && free(14,9)'));
+  run('const stand=city.find(o=>o.k==="foodStall"); walk(stand.x,stand.y,stand)');
+  assert.equal(run('path.at(-1).join()'),"11,6");
+});
+
+test("El puesto de comida sirve una comida diaria y respeta el máximo de alimentación",()=>{
   const {run,state}=citySimulation();
-  run('var update=()=>{},modal=()=>{},t=0; S.e=30; mode="tavern"; townMeal()');
+  run('var update=()=>{},modal=()=>{},t=0; S.e=30; mode="foodStall"; townMeal()');
   assert.equal(state().e,30);
   run('tripTarget="city"; arrive(); townMeal(); S=readSave(key); townMeal()');
   assert.equal(state().e,75);

@@ -34,12 +34,6 @@ function cityGround() {
     [36, 39],
   ])
     plane(190 - r, 170 - r, 1, 2 * r, 2 * r, col);
-  for (const a of [-1, 1])
-    for (const b of [-1, 1]) {
-      const [x, y] = project(190 + a * 41, 170 + b * 41);
-      gem(x, y, 11, 6, 24);
-      gem(x, y, 8, 4, 22);
-    }
   parkingSurface();
   g.restore();
 }
@@ -64,7 +58,7 @@ function cityShadows() {
   for (const o of city) {
     if (o.k === "truck") continue;
     const [x, y] = iso(o.x, o.y);
-    const size = townBuildings[o.k] ? 65 : o.k === "fountain" ? 38 : 16;
+    const size = o.k === "townHall" ? 65 : o.k === "foodStall" ? 40 : o.k === "fountain" ? 38 : 16;
     shadow(x + 5, y + 3, size, R(size * 0.4));
   }
 }
@@ -119,52 +113,28 @@ function townHallArt(lit) {
   rect(-1, -144, 3, 18, 1);
   oval(0, -145, 2, 2, 22);
 }
-function tavernArt(lit) {
-  block(-34, -25, 0, 68, 50, 6, 38, 37, 36);
-  block(-32, -23, 6, 64, 46, 38, 6, 8, 42);
-  for (const u of [-32, -13, 8, 28]) block(u, 23, 5, 4, 3, 39, 5, 3, 2);
-  for (const z of [6, 33, 41]) block(-33, -24, z, 66, 48, 3, 5, 3, 2);
-  for (const u of [-28, 13]) {
-    windowAt(...project(u, 24, 29), 1, lit);
-    block(u - 1, 25, 9, 15, 4, 5, 13, 40, 2);
-    for (let j = 0; j < 4; j++) flower(...project(u + j * 4, 28, 15), j % 2 ? 9 : 19);
+// Pan y cuencos de guiso, independientemente del oficio del viajero.
+function streetFood(i, x, y) {
+  if (i !== 1) {
+    oval(x, y, 8, 5, 2);
+    oval(x, y - 1, 7, 4, 21);
+    for (const dx of [-4, 0, 4]) line(x + dx, y - 4, x + dx - 2, y - 1, 8, 2);
+    return;
   }
-  frontPanel(-9, 24, 6, 17, 26, 1);
-  frontPanel(-7, 24, 6, 13, 24, 18);
-  frontPanel(-5, 24, 19, 9, 9, lit ? 22 : 25);
-  rect(-21, 1, 2, 2, 22);
-  for (let i = 0; i < 3; i++) block(-11, 24, i * 2, 22, 12 - 3 * i, 2, 6, 41, 2);
-  for (const v of [-20, 1]) windowAt(...project(33, v + 13, 29), -1, lit);
-  for (const v of [-23, -2, 20]) block(32, v, 5, 3, 3, 39, 5, 40, 2);
-  for (let j = 0; j < 8; j++) {
-    const v = 28 - j * 4,
-      z = 44 + j * 4;
-    block(-37, -v, z, 74, 2 * v, 4, 20, 18, 17);
-    for (let u = -35 + (j % 2) * 4; u < 34; u += 8) frontPanel(u, v, z + 1, 5, 2, 19);
-  }
-  block(-38, -2, 76, 76, 4, 3, 6, 4, 2);
-  chimney(14, -87);
-  // Letrero de jarra suspendido de una viga.
-  box(42, -39, 25, 4, 3);
-  for (const x of [51, 63]) rect(x, -36, 2, 9, 1);
-  box(46, -30, 23, 22, 2);
-  box(48, -28, 19, 18, 24);
-  box(59, -23, 6, 7, 7);
-  box(52, -25, 10, 12, 21);
-  rect(54, -22, 2, 7, 8);
-  for (const x of [53, 57, 60]) oval(x, -24, 2, 2, 9);
-  for (let j = 0; j < 8; j++) {
-    const u = -16 + j * 4;
-    plane(u, 23, 36, 4, 11, j % 2 ? 8 : 18);
-    frontPanel(u, 34, 31, 4, 5, j % 2 ? 7 : 17);
-  }
+  oval(x, y + 2, 9, 6, 1);
+  oval(x, y + 2, 8, 5, 25);
+  oval(x, y, 9, 5, 8);
+  oval(x, y, 7, 3, 18);
+  rect(x - 4, y - 1, 3, 2, 22);
+  rect(x + 1, y, 3, 2, 15);
+  line(x + 4, y, x + 9, y - 8, 37, 2);
 }
+const foodDisplay = { id: 5, shade: 17, color: 19, goods: streetFood };
 function drawCityBuilding(k, lit) {
-  const c = sprite(
+  const c = k === "foodStall" ? stallImage(k, lit, foodDisplay) : sprite(
     k + lit,
     () => {
       if (k === "townHall") townHallArt(lit);
-      else if (k === "tavern") tavernArt(lit);
       else {
         box(-2, -31, 5, 32, 37);
         box(-11, -44, 23, 23, 8);
@@ -193,9 +163,9 @@ function drawCityBuilding(k, lit) {
     const wave = R(2 * sin(4 * t));
     poly(18, 1, -143, 19, -141 + wave, 15, -136 + wave, 19, -131 + wave, 1, -133);
     rect(4, -140, 4, 4, 22);
-  } else puff(20, -87);
+  }
   const mark = k === "townHall" ? -161 : -106;
-  const w = k === "townHall" ? 46 : 32;
+  const w = k === "townHall" ? 46 : 56;
   box(-w, mark - 10, 2 * w, 20, k === "townHall" ? 24 : 17);
   rect(-w + 2, mark - 9, w * 2 - 4, 1, 6);
   label(townBuildings[k], 0, mark + 4, 12, 8);

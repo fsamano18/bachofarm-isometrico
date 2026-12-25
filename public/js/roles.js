@@ -206,7 +206,7 @@ function chooseRole(i) {
   update();
   sound("morning");
   notify(
-    S.city ? "Ciudad Dorada · Ayuntamiento y taberna" : S.market
+    S.city ? "Ciudad Dorada · Ayuntamiento y puesto de comida" : S.market
       ? "Elige un puesto para comprar o vender"
       : S.inside
         ? "Bienvenido a casa"

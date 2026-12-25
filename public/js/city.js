@@ -11,59 +11,14 @@ function buildCity() {
   const put = (k, x, y, w = 1, h = 1) => add(k, x, y, w, h, 6);
   placeParking(put);
   put("townHall", 2, 5, 5, 4);
-  put("tavern", 10, 2, 4, 4);
+  put("foodStall", 10, 4, 3, 2);
   put("fountain", 9, 8, 3, 3);
-  put("table", 13, 7, 2);
-  put("table", 14, 9, 2);
-  for (const [k, cells] of [
-    [
-      "bush",
-      [
-        [2, 3],
-        [1, 9],
-        [5, 1],
-        [7, 2],
-        [14, 2],
-        [15, 4],
-        [16, 7],
-        [16, 12],
-      ],
-    ],
-    [
-      "lamp",
-      [
-        [4, 10],
-        [8, 4],
-        [12, 6],
-        [14, 11],
-      ],
-    ],
-    [
-      "flowers",
-      [
-        [3, 9],
-        [6, 9],
-        [8, 8],
-        [8, 10],
-        [12, 8],
-        [14, 6],
-        [15, 10],
-      ],
-    ],
-    [
-      "visitor",
-      [
-        [5, 10],
-        [10, 6],
-        [14, 10],
-      ],
-    ],
-  ])
-    for (const [x, y] of cells) put(k, x, y);
+  for (const [x, y] of [[4, 10], [8, 4], [12, 6], [14, 11]]) put("lamp", x, y);
+  for (const [x, y] of [[5, 10], [10, 6], [14, 10]]) put("visitor", x, y);
 }
 const currentPlace = () => (S.city ? "city" : S.market ? "market" : "home");
 const routeOptions = () => ["city", "market", "home"].filter((id) => id !== currentPlace());
-const townBuildings = { townHall: "Ayuntamiento", tavern: "Taberna" };
+const townBuildings = { townHall: "Ayuntamiento", foodStall: "Puesto de comida" };
 const homeName = () => (baking ? "Panadería" : milling ? "Molino" : ranching ? "Rancho" : "Granja");
 function destinationName(place) {
   return place === "city" ? "Ciudad Dorada" : place === "market" ? "Mercado del Valle" : homeName();
@@ -75,7 +30,7 @@ function cityPanel(m) {
     html = "<h2>¿A dónde vamos?</h2><p>Salida · " + destinationName(currentPlace()) + "</p>";
     for (const id of routeOptions()) {
       const hint =
-        id === "city" ? "Ayuntamiento y taberna" : id === "market" ? "Comprar y vender" : homeName();
+        id === "city" ? "Ayuntamiento y puesto de comida" : id === "market" ? "Comprar y vender" : homeName();
       html +=
         '<button class="route" data-route="' +
         id +
@@ -91,15 +46,15 @@ function cityPanel(m) {
       S.day +
       "</p>" +
       dailyTasks() +
-      '<p>La taberna está junto al jardín. Tu camioneta está en el cajón 1.</p><div class="tabs"><button data-visit="tavern">Ir a la taberna</button><button data-visit="truck">Camioneta</button></div>';
+      '<p>Tu camioneta está en el cajón 1.</p><div class="tabs"><button data-visit="foodStall">Ir al puesto de comida</button><button data-visit="truck">Camioneta</button></div>';
     if (ranching) html += '<button class="route" data-m="surplus">Vender excedentes · Comisión del 10 %</button>';
     if (isFarmer()) html +=
       '<button class="route" data-m="nursery">Comprar semillas y plantones</button>' +
       '<button class="route" data-m="surplus">Vender excedentes a la ciudad</button>';
-  } else if (m === "tavern") {
+  } else if (m === "foodStall") {
     const eaten = S.tavernDay === S.day;
     html =
-      "<h2>Taberna del Roble</h2><p>Guiso de verduras y pan de la casa</p><p>Alimentación · " +
+      "<h2>Puesto de comida</h2><p>Guiso de verduras y pan de la casa</p><p>Alimentación · " +
       S.e +
       "%</p><button data-dine " +
       (eaten || S.e >= 100 ? "disabled" : "") +
@@ -112,7 +67,7 @@ function cityPanel(m) {
   return true;
 }
 function townMeal() {
-  if (!S.city || mode !== "tavern" || S.tavernDay === S.day || S.e >= 100) return;
+  if (!S.city || mode !== "foodStall" || S.tavernDay === S.day || S.e >= 100) return;
   const amount = Math.min(45, 100 - S.e);
   S.e += amount;
   S.tavernDay = S.day;
