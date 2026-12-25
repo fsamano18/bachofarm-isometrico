@@ -114,6 +114,7 @@ let W,
   hits = [],
   cropHits = [];
 function resize() {
+  const overview = started && S.city && S.inside && manualZoom && zoom <= hallOverview().fit;
   let portrait = innerHeight > innerWidth * 1.26;
   scale = started
     ? min(innerWidth / 720, innerHeight / 488)
@@ -124,4 +125,8 @@ function resize() {
   C.width = W = R(innerWidth / scale);
   C.height = H = R(innerHeight / scale);
   g = ctx(C);
+  if (S.city && S.inside && manualZoom) {
+    if (overview) zoom = hallOverview().fit;
+    bounds();
+  }
 }

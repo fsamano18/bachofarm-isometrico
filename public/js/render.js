@@ -237,7 +237,9 @@ function render() {
     scenic();
     return;
   }
-  if (S.inside && !S.city) sky();
+  const inHall = S.inside && S.city;
+  if (inHall) g.clearRect(0,0,W,H);
+  else if (S.inside) sky();
   hits = [];
   cropHits.length = 0;
   let room = S.inside,
@@ -248,7 +250,12 @@ function render() {
   cx = R(W / 2 + panX - (room ? 20 * z : 0));
   cy = R(H * (started ? 0.48 : innerHeight < 500 ? 0.44 : 0.485) + panY + (room ? 20 * z : 0));
   if (S.city && !room) cy += R((innerHeight < 500 ? 81 : 47) * z);
-  if (S.city && room && innerHeight < 500) cy += R(24 * z);
+  if (S.city && room) {
+    const {fit,centerY} = hallOverview();
+    const blend = limit((z-fit)/0.45,0,1);
+    const normal = H*0.48 + (innerHeight < 500 ? 44 : 20)*z;
+    cy = R(panY + centerY + (normal-centerY)*blend);
+  }
   if (iris) {
     cx = R(cx * (1 - focus) + (W / 2 - (room ? 20 : 60) * z) * focus);
     cy = R(cy * (1 - focus) + (H / 2 + (room ? -45 : 70) * z) * focus);
@@ -263,7 +270,7 @@ function render() {
     let [a, b] = iso(x, y);
     queue.push([x + y + bias, () => fn(a, b)]);
   }
-  if (room && S.city) drawOfficeWings(z);
+  if (room && S.city) drawOfficeWings();
   else if (room) oval(25, base + 102, 138, 24, "#31545c26");
   else countryside(z);
   stamp(ground(room), 0, base);
@@ -389,6 +396,8 @@ function render() {
   if (milling && onFarm()) drawMillProgress();
   if (selection?.cells) drawSelection();
   g.restore();
+  // La iluminación del edificio no tiñe el relleno gris exterior.
+  if (inHall) g.globalCompositeOperation = "source-atop";
   if (night()) {
     rect(0, 0, W, H, deep() ? "#24305a66" : "#ff652b33");
     for (let { o, x, y } of hits) {
@@ -408,6 +417,11 @@ function render() {
         for (let a of [24, 14, 8]) oval(u, v, R(a * z), R(a * z), "#ffce5633");
       }
     }
+  }
+  if (inHall) {
+    g.globalCompositeOperation = "destination-over";
+    rect(0,0,W,H,"#909090");
+    g.globalCompositeOperation = "source-over";
   }
   if (iris) {
     g.fillStyle = colors[0];

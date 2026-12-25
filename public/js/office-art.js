@@ -156,25 +156,67 @@ function officeWing(style) {
   },340,222,150,60);
 }
 
-function drawOfficeWings(z) {
-  const left = -cx/z, right = (W-cx)/z;
-  const top = 90-cy/z, bottom = 90+(H-cy)/z;
-  // Inversa de la proyección 2:1, con margen para las paredes y el mobiliario.
-  const wings = [];
-  for (let i=Math.floor((top+left/2)/wingWidth)-1; i<=Math.ceil((bottom+right/2)/wingWidth)+1; i++)
-    for (let j=Math.floor((top-right/2)/wingDepth)-1; j<=Math.ceil((bottom-left/2)/wingDepth)+1; j++) {
-      const [x,y] = project(i*wingWidth,j*wingDepth,-10);
-      if (x+245<left || x-205>right || y+190<top || y-60>bottom) continue;
-      stamp(corridorFloor(),x,y);
-      if (i || j) wings.push({x,y,id:Math.abs(13*i+5*j+3),style:(i+2*j)&3});
+// Una corona de ocho oficinas y la sala central, con el origen en la
+// esquina posterior de la planta. La proyección del centro queda en (20,90).
+const hallWidth = 3 * wingWidth, hallDepth = 3 * wingDepth, wallHeight = 80;
+const hallBack = project(-wingWidth-30, -wingDepth-30, -10);
+const hallWings = [];
+for (let i=-1; i<=1; i++) for (let j=-1; j<=1; j++) {
+  const [x,y] = project(i*wingWidth,j*wingDepth,-10);
+  hallWings.push({x,y,central:i===0 && j===0,id:Math.abs(13*i+5*j+3),style:(i+2*j)&3});
+}
+hallWings.sort((a,b)=>a.y-b.y);
+
+function hallOverview() {
+  // Dejar libre el vértice superior en móviles horizontales.
+  const inset = H * scale < 500 ? 68 / scale : 0;
+  const span = hallWidth + hallDepth;
+  const fit = Math.min((W-20)/(span+12), (H-inset-20)/(span/2+wallHeight+6));
+  return {fit, centerY: (H+inset+wallHeight*fit)/2};
+}
+
+function hallWall(side) {
+  const light = deep() ? 2 : night() ? 1 : 0;
+  return sprite("hall-wall-"+side+"-"+light, () => {
+    block(0,-4,0,120,4,wallHeight,6,side===1 ? 8 : 7,40);
+    for (let u=0;u<120;u+=12) {
+      frontPanel(u,0,0,12,16,2);
+      frontPanel(u+1,0,2,10,12,40);
+      frontPanel(u+2,0,3,8,10,41);
     }
-  wings.sort((a,b)=>a.y-b.y);
-  for (const {x,y,id,style} of wings) {
+    for (const h of [0,15,wallHeight-5]) block(0,0,h,120,3,4,6,40,2);
+    block(0,0,0,5,4,wallHeight,7,5,2);
+    // Ventanal de tres hojas, con paisaje, travesaños y alféizar.
+    block(26,0,23,68,3,45,6,2,1);
+    for (let u=30;u<=72;u+=21) {
+      frontPanel(u,3,26,18,39,[31,20,29][light]);
+      frontPanel(u,3,26,18,21,[28,7,30][light]);
+      for (let j=0;j<6;j++) frontPanel(u+j*3,3,26,3,5+(u+j*7)%9,light===2 ? 24 : 45);
+      frontPanel(u+3,3,46,2,17,light===2 ? 30 : 9);
+      frontPanel(u,3,48,18,3,2);
+    }
+    block(23,0,21,74,8,4,7,41,2);
+    block(24,0,68,72,5,3,6,40,2);
+  },140,160,10,90);
+}
+
+function drawOfficeWings() {
+  for (const {x,y} of hallWings) stamp(corridorFloor(),x,y);
+  const [a,b] = hallBack;
+  for (const side of [-1,1]) {
+    const length = side===1 ? hallWidth : hallDepth;
+    for (let u=0;u<length;u+=120)
+      stamp(hallWall(side),a+side*u,b+u/2,side<0);
+  }
+  for (const {x,y,id,style,central} of hallWings) {
+    if (central) continue;
     stamp(officeWing(style),x,y);
     const pose = pedestrianPose([2,5.5,7.5,5.5],id,t);
     const [u,v] = project(20*pose.x,20*pose.y);
     shadow(x+u,y+v,8,3);
     stamp(walker(id%7,pose.back,pose.step),x+u,y+v,pose.flip);
   }
-  rect(left-1,top-1,right-left+3,bottom-top+3,"#36264038");
+  // Atenuar únicamente la planta del edificio, manteniendo el fondo gris.
+  const tint = "#36264038";
+  plane(-wingWidth-30,-wingDepth-30,-10,hallWidth,hallDepth,tint);
 }

@@ -777,3 +777,22 @@ test("Los pasillos y oficinas vecinos quedan fuera de la sala jugable de 9 × 7"
     assert.ok(run("!can(9,6,10,6) && !can(8,7,8,8) && !can(4,1,4,0) && !can(1,4,0,4)"));
   }
 });
+
+test("El Ayuntamiento solo dibuja la cuadrícula de nueve oficinas y cabe al alejar la cámara", () => {
+  const {run} = citySimulation();
+  run("var project=(u,v,z=0)=>[u-v,Math.round((u+v)/2)-z]");
+  run(readFileSync(join(__dirname, "../public/js/office-art.js"), "utf8"));
+  assert.equal(run("hallWings.length"),9);
+  assert.equal(run("hallWings.filter(w=>w.central).length"),1);
+  assert.equal(run("new Set(hallWings.map(w=>[w.x,w.y].join())).size"),9);
+  for (const [width,height] of [[360,740],[780,360],[970,720],[1920,1080]]) {
+    run(`scale=${width>height ? Math.min(width/720,height/488) : width/635};
+      W=Math.round(${width}/scale); H=Math.round(${height}/scale)`);
+    assert.ok(run(`(()=>{
+      const {fit,centerY}=hallOverview();
+      const half=(hallWidth+hallDepth)/2;
+      return fit>0 && (half+5)*fit < W/2 &&
+        centerY-(half/2+wallHeight+4)*fit>0 && centerY+half/2*fit<H;
+    })()`));
+  }
+});
