@@ -12,6 +12,11 @@ const farmBeds = [
   [4, 7],
   [9, 11],
 ];
+const firstBedRow = 10, lastBedRow = 13;
+function inGarden(x, y) {
+  return Number.isInteger(x) && Number.isInteger(y) && y >= firstBedRow && y <= lastBedRow &&
+    farmBeds.some(([left, right]) => x >= left && x <= right);
+}
 const gardenRails = [];
 const gardenEdges = new Set();
 // Cada tramo se comparte entre el dibujo y la detección de cruces.
@@ -24,10 +29,10 @@ function gardenEdge(x, y, u, v) {
 }
 for (const [left, right] of farmBeds) {
   for (let i = left; i <= right; i++) {
-    if (i !== left + 1) gardenEdge(i, 10, i, 9);
-    gardenEdge(i, 13, i, 14);
+    if (i !== left + 1) gardenEdge(i, firstBedRow, i, firstBedRow - 1);
+    gardenEdge(i, lastBedRow, i, lastBedRow + 1);
   }
-  for (let j = 10; j <= 13; j++) {
+  for (let j = firstBedRow; j <= lastBedRow; j++) {
     if (left !== 9 || j !== 11) gardenEdge(left, j, left - 1, j);
     if (right !== 7 || j !== 11) gardenEdge(right, j, right + 1, j);
   }
@@ -37,7 +42,9 @@ function gardenPass(x, y, u, v) {
   if (x === u || y === v) return !gardenEdges.has([x, y, u, v].join());
   return gardenPass(x, y, x, v) && gardenPass(x, v, u, v) && gardenPass(x, y, u, y) && gardenPass(u, y, u, v);
 }
-function sowPlot(plot, i, enrich) {
+function sowPlot(x, y, i, enrich) {
+  if (!isFarmer() || !onFarm() || !inGarden(x, y)) return false;
+  const plot = S.soil[[x, y]];
   if (
     plot?.i !== -1 ||
     !Number.isInteger(i) ||

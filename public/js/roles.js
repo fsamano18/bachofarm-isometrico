@@ -52,7 +52,7 @@ function initialState(ranch, mill = false, baker = false) {
     state.bread=3;
     state.stock=[1,1,1];
     for (let [left,right] of farmBeds) for(let x=left;x<=right;x++)
-      for (let y = 10; y <= 13; y++) {
+      for (let y = firstBedRow; y <= lastBedRow; y++) {
         let i = x < 8 ? (y - 10) % 3 : x - 9;
         state.soil[[x, y]] = {
           i: x === 7 && y > 11 ? -1 : i,
@@ -110,8 +110,13 @@ function save() {
 // Conserva las parcelas de partidas anteriores si cambió la distribución de la granja.
 function relocatePlots(soil) {
   for (const [cell, plot] of Object.entries(soil)) {
-    if (!blocks[0][cell]) continue;
     const [x, y] = cell.split(",").map(Number);
+    // Fuera del huerto solo se conservan los cultivos pendientes de cosecha.
+    if (!inGarden(x, y) && plot.i === -1) {
+      delete soil[cell];
+      continue;
+    }
+    if (!blocks[0][cell]) continue;
     let nearest, distance = Infinity;
     for (let i = 1; i <= 16; i++) for (let j = 1; j <= 16; j++) {
       if (blocks[0][[i,j]] || road(i,j) || soil[[i,j]]) continue;

@@ -505,9 +505,9 @@ test("El Agricultor tiene cinco herramientas y las tres cosechas van directament
 test("El fertilizante acelera solo la parcela elegida y la cosecha entra una vez en bodega", () => {
   const {run, state} = farmSimulation();
   run('const fruit=S.soil["7,12"], grain=S.soil["7,13"]');
-  assert.ok(run("sowPlot(fruit,2,true)"));
-  assert.ok(!run("sowPlot(fruit,2,true)"));
-  assert.ok(run("sowPlot(grain,0,false)"));
+  assert.ok(run("sowPlot(7,12,2,true)"));
+  assert.ok(!run("sowPlot(7,12,2,true)"));
+  assert.ok(run("sowPlot(7,13,0,false)"));
   assert.deepEqual(state().seeds, [3,3,1]);
   assert.equal(state().fertilizer, 1);
   run("grow(18)");
@@ -549,7 +549,7 @@ test("Las partidas y dotaciones antiguas conservan sus semillas, parcelas y cose
   assert.deepEqual(state(), original);
   assert.deepEqual(state().stock, [7,8,9]);
   assert.deepEqual(state().seeds, [2,0,6]);
-  assert.ok(!run('sowPlot(S.soil["7,12"],1,true)'));
+  assert.ok(!run('sowPlot(7,12,1,true)'));
 });
 
 test("La bodega incorpora el antiguo depósito una sola vez al cargar", () => {
@@ -680,4 +680,42 @@ test("La ración diaria es compartida y comprar pan en el mercado descuenta oro"
   assert.equal(state().e,90);
   run('tripTarget="city"; arrive(); townMeal()');
   assert.equal(state().e,90);
+});
+
+test("La pala y los tres cultivos se limitan a las 28 parcelas cercadas", () => {
+  const {run, state} = farmSimulation();
+  const plots = Object.keys(state().soil);
+  run('var t=0,update=()=>{}; tool=0; S.soil={}');
+  for (let x=1; x<=16; x++) for (let y=1; y<=16; y++) {
+    const cell = [x,y].join();
+    run(`S.e=100; interact(${cell},null,0)`);
+    const allowed = plots.includes(cell);
+    assert.equal(run(`!!S.soil["${cell}"]`), allowed, cell);
+    assert.equal(run("S.e"), allowed ? 97 : 100, cell);
+    for (let crop=0; crop<3; crop++) {
+      run(`S.soil["${cell}"]={i:-1}; S.seeds=[1,1,1]; S.fertilizer=1`);
+      assert.equal(run(`sowPlot(${cell},${crop},true)`), allowed, cell);
+      assert.equal(run(`S.seeds[${crop}] + S.fertilizer`), allowed ? 0 : 2, cell);
+    }
+  }
+  assert.equal(plots.length, 28);
+});
+
+test("Con la pala equipada, el césped exterior y el pasillo siguen siendo transitables", () => {
+  const {run} = farmSimulation();
+  for (const cell of ["4,14", "8,11", "11,14"]) {
+    run(`tool=0; walk(${cell})`);
+    assert.equal(run("pending"), null);
+    assert.equal(run("selection.destination.join()"), cell);
+  }
+});
+
+test("Las parcelas antiguas exteriores vuelven a ser césped al recoger la última cosecha", () => {
+  const {run, state} = farmSimulation();
+  const stock = state().stock[0];
+  run(`var t=0,update=()=>{};
+    S.soil["4,14"]={i:0,s:3}; S.soil["5,14"]={i:-1}; relocatePlots(S.soil);
+    interact(4,14,null,4); interact(4,14,null,0)`);
+  assert.equal(state().stock[0], stock+1);
+  assert.ok(run('!S.soil["4,14"] && !S.soil["5,14"]'));
 });

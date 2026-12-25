@@ -55,7 +55,8 @@ function walk(x, y, o, order, ignorePeople = false) {
   if (sequence || mode || !started) return;
   o = o || area()[[x, y]];
   if (!o && !valid(x, y)) return;
-  let work = o || (onFarm() && (S.soil[[x, y]] || (!workshop() && !ranching && tool === 0 && !road(x, y))));
+  const work = o || (onFarm() && isFarmer() &&
+    (S.soil[[x, y]]?.i >= 0 || (inGarden(x, y) && (tool === 0 || S.soil[[x, y]]))));
   let targets = o ? o.cells : [[x, y]],
     dist = work ? 1 : 0;
   if (o && o.k === "house") (targets = [[7, 4]]), (dist = 0);
@@ -253,7 +254,9 @@ function interact(x, y, o, k = tool, order) {
         );
     }
   } else if (!workshop() && !ranching && onFarm() && valid(x, y)) {
-    let a = S.soil[[x, y]];
+    const a = S.soil[[x, y]];
+    const insideBed = inGarden(x, y);
+    if (!insideBed && (!a || a.i < 0 || order?.sow !== undefined)) return;
     function waterPlot() {
       a.wet = true;
       S.w--;
@@ -266,6 +269,7 @@ function interact(x, y, o, k = tool, order) {
     if (a && a.i >= 0 && a.s === 3) {
       notify("+1 " + names[a.i] + " · Bodega");
       collectPlot(a);
+      if (!insideBed) delete S.soil[[x, y]];
       tool = 4;
       action = 2;
       actionEnd = t + 0.5;
@@ -285,7 +289,7 @@ function interact(x, y, o, k = tool, order) {
       else if (S.e < 2) return fail("Te falta energía");
       else waterPlot();
     } else if (order?.sow !== undefined) {
-      if (!sowPlot(a,order.sow,order.enrich)) return fail("Revisa los insumos y la parcela");
+      if (!sowPlot(x, y, order.sow, order.enrich)) return fail("Revisa los insumos y la parcela");
       tool=a.i+1;
       sound("plant");
       notify("Sembraste " + names[a.i].toLowerCase());
