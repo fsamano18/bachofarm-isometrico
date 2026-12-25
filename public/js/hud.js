@@ -22,6 +22,7 @@ function setupIndicators() {
 }
 function visit(k) {
   if (!started || sequence || mode) return;
+  if (S.city && S.inside) return notify("Sal a la plaza para comer o beber");
   if (S.city || (S.market && k === "cafe")) k = k === "cafe" ? "foodStall" : "fountain";
   else if (!onFarm()) return notify("Regresa al exterior de tu " + (baking ? "panadería" : milling ? "molino" : ranching ? "rancho" : "granja"));
   const o = streetMap().find(item => item.k === k);
@@ -147,10 +148,20 @@ $("overlay").onclick = (e) => {
     tripTarget=target;
     modal("");
     $("skip").hidden=false;
+  } else if (b.office && S.city && S.inside) {
+    if (!officeTrade(b.office)) return;
+    sound("coin");
+    save();
+    update();
+    modal(mode);
   } else if (b.visit && S.city) {
-    const o=city.find(item=>item.k===b.visit);
+    const o = (S.inside ? office : city).find(item => item.k === b.visit);
     modal("");
-    walk(o.x,o.y,o);
+    if (o) walk(o.x,o.y,o);
+    else if (S.inside && ["foodStall","truck"].includes(b.visit)) {
+      afterExit = b.visit;
+      startSequence("iris");
+    }
   } else if (b.dine !== undefined) townMeal();
   else if (b.eat !== undefined) taste(+b.eat);
   else if (baking && e.target.closest("[data-bake]")) bakeryCommand(e.target.closest("[data-bake]").dataset.bake);

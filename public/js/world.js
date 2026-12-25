@@ -2,13 +2,14 @@
 // Cada objeto conserva las casillas de su base para las colisiones y la ruta.
 const outside = [],
   inside = [],
+  office = [],
   millMap = [],
   bakeryMap = [],
-  blocks = [{}, {}, {}, {}, {}, {}, {}];
+  blocks = [{}, {}, {}, {}, {}, {}, {}, {}];
 const exterior = () => baking ? bakeryMap : milling ? millMap : ranching ? ranchMap : outside;
 function add(k, x, y, w = 1, h = 1, room = false) {
   let o = { k, x: x + (w - 1) / 2, y: y + (h - 1) / 2, cells: [], v: rand(3) };
-  [outside, inside, plaza, ranchMap, millMap, bakeryMap, city][+room].push(o);
+  [outside, inside, plaza, ranchMap, millMap, bakeryMap, city, office][+room].push(o);
   for (let i = x; i < x + w; i++)
     for (let j = y; j < y + h; j++) {
       blocks[+room][[i, j]] = o;
@@ -75,13 +76,19 @@ function setupWorld() {
     add(k, x, y, w, h, true);
   marketMap();
   buildCity();
+  counters.forEach((k,i) => add(k, 2 + i * 3, 2, 2, 2, 7));
+  for (const [k,x,y,w=1,h=1] of [
+    ["archive",1,2,1,2], ["files",5,1,2], ["waiting",1,5,1,2],
+    ["pot",1,1], ["pot",1,7], ["pot",9,1], ["floorlamp",2,7],
+    ["forms",4,7,2], ["pot",6,7], ["exit",9,7],
+  ]) add(k,x,y,w,h,7);
   buildRanch();
   add("well", 10, 7);
   buildMill();
   buildBakery();
 }
 const onFarm = () => !S.inside && !S.market && !S.city;
-const area = () => blocks[S.city ? 6 : S.market ? 2 : S.inside ? 1 : baking ? 5 : milling ? 4 : ranching ? 3 : 0],
+const area = () => blocks[S.city ? (S.inside ? 7 : 6) : S.market ? 2 : S.inside ? 1 : baking ? 5 : milling ? 4 : ranching ? 3 : 0],
   valid = (x, y) => x >= 1 && y >= 1 && x <= (S.inside ? 9 : 16) && y <= (S.inside ? 7 : 16),
   free = (x, y) => valid(x, y) && !area()[[x, y]];
 function road(x, y) {

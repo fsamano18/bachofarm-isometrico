@@ -124,7 +124,7 @@ function visitors() {
 }
 
 function pedestrianBlocks(x, y, u, v) {
-  return (S.market || S.city) && visitors().some(({pose}) => nearStep(pose, x, y, u, v));
+  return !S.inside && (S.market || S.city) && visitors().some(({pose}) => nearStep(pose, x, y, u, v));
 }
 
 function moveVisitors(dt) {

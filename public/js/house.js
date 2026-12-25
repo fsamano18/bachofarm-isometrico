@@ -203,7 +203,7 @@ function furniture(k) {
     84,
   );
 }
-function roomFloor() {
+function roomFloor(civic = false) {
   g.save();
   g.translate(0, -80);
   block(0, 0, -15, 180, 140, 15, 40, 2, 1);
@@ -221,7 +221,7 @@ function roomFloor() {
       }
     }
   }
-  for (let [u, v, w, d, c, mid] of [
+  for (let [u, v, w, d, c, mid] of civic ? [[25,22,148,44,24,26],[45,76,108,38,17,18]] : [
     [12, 24, 56, 48, 33, 34],
     [126, 32, 52, 40, 25, 26],
     [60, 79, 62, 54, 17, 18],
@@ -243,7 +243,7 @@ function roomFloor() {
     }
   }
   // Sombras sobre el parquet, antes de superponer los muebles.
-  for (let o of inside) {
+  for (let o of civic ? office : inside) {
     if (o.k === "exit") continue;
     let w = 10,
       d = 10;

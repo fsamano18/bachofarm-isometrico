@@ -86,7 +86,7 @@ function readSave(slot) {
       }
     }
     if (!Number.isFinite(data.hydration)) data.hydration = 100;
-    data.city = !!data.city && !data.inside;
+    data.city = !!data.city;
     data.market = !data.city && !!data.market && !data.inside;
     return data;
   } catch {
@@ -173,7 +173,7 @@ function chooseRole(i) {
   S = slots[i] || newGame(i);
   if (!workshop() && !ranching) relocatePlots(S.soil);
   if ((S.city || S.market) && !free(S.x,S.y)) {
-    [S.x,S.y]=truckDoor(parkedTruck());
+    [S.x,S.y]=S.inside ? [8,6] : truckDoor(parkedTruck());
   } else if (onFarm() && !free(S.x, S.y)) {
     S.x = 8;
     S.y = 10;
@@ -200,7 +200,7 @@ function chooseRole(i) {
   update();
   sound("morning");
   notify(
-    S.city ? "Ciudad Dorada · Ayuntamiento y puesto de comida" : S.market
+    S.city && S.inside ? "Ayuntamiento · Elige un escritorio" : S.city ? "Ciudad Dorada · Ayuntamiento y puesto de comida" : S.market
       ? "Elige un puesto para comprar o vender"
       : S.inside
         ? "Bienvenido a casa"

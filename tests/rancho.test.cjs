@@ -719,3 +719,48 @@ test("Las parcelas antiguas exteriores vuelven a ser césped al recoger la últi
   assert.equal(state().stock[0], stock+1);
   assert.ok(run('!S.soil["4,14"] && !S.soil["5,14"]'));
 });
+
+test("El Ayuntamiento tiene tres mesas accesibles, conserva la partida y devuelve al jugador a la plaza", () => {
+  const {run} = citySimulation();
+  run('var t=0, innerHeight=720, innerWidth=970, update=()=>{}; tripTarget="city"; arrive(); place(7,6); interact(4,6,area()[[4,6]]); advance(1.7)');
+  assert.ok(run('S.inside && S.city && free(8,6) && !valid(10,6) && !valid(8,8)'));
+  assert.ok(run("office.every(o => o.cells.every(c => area()[c]===o))"));
+  assert.equal(run('office.filter(o=>counters.includes(o.k)).length'),3);
+  run('S=readSave(key)');
+  assert.ok(run('S.inside && S.city && !pedestrianBlocks(7,5,7,10)'));
+  for (const k of ["counter0","counter1","counter2","forms","archive","files","exit"]) {
+    run(`{const o=office.find(item=>item.k==="${k}");walk(o.x,o.y,o)}`);
+    assert.equal(run('pending?.o.k'),k);
+    assert.ok(run('path.every(([x,y])=>free(x,y))'));
+    if (k.startsWith("counter")) assert.equal(run("selection.destination[1]"),4);
+    run('if(path.length) [S.x,S.y]=path.at(-1);pending=null');
+  }
+  run('interact(9,7,area()[[9,7]]); advance(1.7)');
+  assert.ok(run('S.city && !S.inside && S.x===7 && S.y===6 && free(7,6)'));
+});
+
+test("Cada escritorio liquida solo su producto municipal y solo ofrece insumos de la ciudad al agricultor", () => {
+  const prices = [[20,24,36],[12.6,28.8,5.4],[28,42,18],[7,54,30]];
+  for (let role=0; role<4; role++) {
+    const {run,state}=citySimulation();
+    run(`ranching=${role===1}; milling=${role===2}; baking=${role===3};
+      S=initialState(ranching,milling,baking); S.city=true; mode="counter0"; S.stock=[1,1,1]`);
+    assert.equal(run('officeTrade("sell")'),false);
+    run('S.inside=true');
+    for (let i=0; i<3; i++) {
+      run(`mode=counters[${i}]`);
+      const before=state();
+      assert.equal(run('officeTrade("sell")'),true);
+      assert.equal(run('officeTrade("sell")'),false);
+      assert.equal(state().stock[i],0);
+      assert.equal(Math.round((state().money-before.money)*10),prices[role][i]*10);
+      assert.equal(run('officeTrade("buy")'),role===0);
+      if (role===0) {
+        assert.equal(state().seeds[i],before.seeds[i]+1);
+        assert.equal(state().money,before.money+prices[role][i]-[10,12,18][i]);
+      }
+    }
+    run('S.money=0');
+    assert.equal(run('officeTrade("buy")'),false);
+  }
+});

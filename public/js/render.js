@@ -168,7 +168,7 @@ function drawObj(o, x, y) {
     gem(0, 0, 22, 11, 18);
     label("SALIR", 0, 3 + sin(t * 3), 9, 9);
   } else {
-    c = S.inside ? furniture(k) : prop(k, lit);
+    c = S.inside ? (S.city ? officeFurniture(k) : furniture(k)) : prop(k, lit);
     stamp(c, 0, 0);
     if (k === "bee")
       for (let i = 0; i < 3; i++) {
@@ -247,7 +247,8 @@ function render() {
   if (iris) z *= 1 + 0.65 * focus;
   cx = R(W / 2 + panX - (room ? 20 * z : 0));
   cy = R(H * (started ? 0.48 : innerHeight < 500 ? 0.44 : 0.485) + panY + (room ? 20 * z : 0));
-  if (S.city) cy += R((innerHeight < 500 ? 81 : 47) * z);
+  if (S.city && !room) cy += R((innerHeight < 500 ? 81 : 47) * z);
+  if (S.city && room && innerHeight < 500) cy += R(24 * z);
   if (iris) {
     cx = R(cx * (1 - focus) + (W / 2 - (room ? 20 : 60) * z) * focus);
     cy = R(cy * (1 - focus) + (H / 2 + (room ? -45 : 70) * z) * focus);
@@ -274,10 +275,15 @@ function render() {
       const angle = (2 * PI * floor(S.time)) / period;
       line(68, -4, 68 + R(0.8 * length * sin(angle)), -4 - R(length * cos(angle)), 1);
     }
-    for (let r of [17, 12, 8]) oval(-63, 58, r, R(r / 2), sin(t * 9) > 0 ? "#ffad3320" : "#ffa63218");
-    wallSign("RECÁMARA", -56, -15, -1);
-    wallSign("OFICINA", 118, 14, 1);
-    wallSign("SALA", -113, 10, -1);
+    if (S.city) {
+      wallSign("ARCHIVO", -49, -17, -1);
+      wallSign("TESORERÍA", 115, 15, 1);
+    } else {
+      for (let r of [17, 12, 8]) oval(-63, 58, r, R(r / 2), sin(t * 9) > 0 ? "#ffad3320" : "#ffa63218");
+      wallSign("RECÁMARA", -56, -15, -1);
+      wallSign("OFICINA", 118, 14, 1);
+      wallSign("SALA", -113, 10, -1);
+    }
   } else if (S.city) {
     cityShadows();
   } else if (S.market) {
@@ -325,8 +331,8 @@ function render() {
     gem(x, y, 20, 10, "#ffffb966");
     for (let d of [-1, 1]) for (let e of [-1, 1]) line(x + 19 * d, y, x, y + 9 * e, 8);
   }
-  if (S.market || S.city) walkingVisitors(layer);
-  for (let o of room ? inside : streetMap()) {
+  if (!room && (S.market || S.city)) walkingVisitors(layer);
+  for (let o of room ? (S.city ? office : inside) : streetMap()) {
     if (o.k === "coop" || o.k === "pasture") {
       penLayers(o, layer);
     }

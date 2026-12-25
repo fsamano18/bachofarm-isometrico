@@ -580,6 +580,7 @@ function farmer(dir, step, act, breath) {
 }
 
 function ground(room) {
+  if (room && S.city) return sprite("officeGround", () => roomFloor(true), 410, 250, 190, 160);
   if (S.city) return sprite("cityGround", cityGround, 800, 460, 400, 210);
   if (S.market) return sprite("paving", paving, 800, 460, 400, 210);
   return sprite(

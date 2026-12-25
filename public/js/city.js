@@ -40,17 +40,13 @@ function cityPanel(m) {
         hint +
         " · 30 min</small></button>";
     }
-  } else if (m === "townHall") {
-    html =
-      "<h2>Ayuntamiento</h2><p>Ciudad Dorada · Día " +
-      S.day +
-      "</p>" +
-      dailyTasks() +
-      '<p>Tu camioneta está en el cajón 1.</p><div class="tabs"><button data-visit="foodStall">Ir al puesto de comida</button><button data-visit="truck">Camioneta</button></div>';
-    if (ranching) html += '<button class="route" data-m="surplus">Vender excedentes · Comisión del 10 %</button>';
-    if (isFarmer()) html +=
-      '<button class="route" data-m="nursery">Comprar semillas y plantones</button>' +
-      '<button class="route" data-m="surplus">Vender excedentes a la ciudad</button>';
+  } else if (S.city && S.inside && counters.includes(m)) {
+    counterPanel(counters.indexOf(m));
+    return true;
+  } else if (S.city && S.inside && ["archive", "forms", "files"].includes(m)) {
+    html = "<h2>Ayuntamiento · Día " + S.day + "</h2>" + dailyTasks() +
+      counters.map((k,i) => `<button class="route" data-visit="${k}">Mesa ${i+1} · ${municipalItem(i).name}</button>`).join("") +
+      '<div class="tabs"><button data-visit="foodStall">Puesto de comida</button><button data-visit="truck">Camioneta</button></div>';
   } else if (m === "foodStall") {
     const eaten = S.tavernDay === S.day;
     html =
@@ -77,4 +73,44 @@ function townMeal() {
   update();
   save();
   notify("Guiso de la casa · +" + amount + " de alimentación");
+}
+
+// Cada ventanilla atiende una línea de productos del oficio actual.
+const counters = ["counter0", "counter1", "counter2"];
+function municipalItem(i) {
+  if (workshop()) {
+    const item = (baking ? pastries : recipes)[i];
+    return { name: item.name, price: item.city };
+  }
+  if (ranching) return { name: productNames[i], price: ranchPrices()[i] * 9 / 10 };
+  return { name: crops[i], price: cityPrices[i] };
+}
+function officeTrade(op) {
+  const i = counters.indexOf(mode);
+  if (!S.city || !S.inside || i < 0) return false;
+  if (op === "buy") return isFarmer() && farmTrade("nursery", i, 1);
+  if (op !== "sell") return false;
+  if (ranching) return ranchSell(i, true);
+  if (workshop()) return tradeMill("goods", i, 1);
+  return farmTrade("surplus", i, 1);
+}
+function counterPanel(i) {
+  const item = municipalItem(i);
+  const row = (op, name, count, price, disabled) =>
+    `<div class="mill-item"><canvas width="28" height="28" data-item="${op}"></canvas>
+      <span>${name}<small>En bodega · ${count}</small></span>
+      <button data-office="${op}" ${disabled ? "disabled" : ""}>${op === "sell" ? "Vender" : "Comprar"} · $${price}</button></div>`;
+  const panel = $("modal");
+  panel.innerHTML = `<button style="float:right" data-m="">X</button>
+    <h2>Ayuntamiento · Mesa ${i+1}</h2><p>Oro disponible · $${S.money}</p>
+    <h3>Vender a la ciudad</h3>${row("sell",item.name,S.stock[i],item.price,!S.stock[i])}` +
+    (ranching ? "<small>El precio ya descuenta la comisión del 10 %.</small>" : "") +
+    (isFarmer() ? "<h3>Comprar a la ciudad</h3>" +
+      row("buy",farmInputs[i],S.seeds[i],farmPrices[i],S.money < farmPrices[i]) : "");
+  for (const c of panel.querySelectorAll("canvas")) {
+    if (ranching) ranchIcon(c,i);
+    else if (workshop()) millIcon(c,"output",i);
+    else farmIcon(c,c.dataset.item === "buy" ? "input" : "crop",i);
+  }
+  panel.scrollTop = 0;
 }

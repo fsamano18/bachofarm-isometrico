@@ -68,6 +68,10 @@ function walk(x, y, o, order, ignorePeople = false) {
     targets = o.k === "townHall" ? [[7,6]] : [[o.x,6]];
     dist = 0;
   }
+  if (counters.includes(o?.k)) {
+    targets = [[Math.floor(o.x),4],[Math.ceil(o.x),4]];
+    dist = 0;
+  }
   const pen = pens.find((p) => p.k === o?.k);
   if (pen) {
     targets = [pen.work];
@@ -145,9 +149,17 @@ function interact(x, y, o, k = tool, order) {
         break;
       case "sell":
       case "buy":
-      case "townHall":
+      case "counter0":
+      case "counter1":
+      case "counter2":
+      case "files":
+      case "archive":
+      case "forms":
       case "foodStall":
         modal(o.k);
+        break;
+      case "waiting":
+        notify("Toca un escritorio o consulta el directorio en la mesa de formularios.");
         break;
       case "parking":
         notify("Estacionamiento · 5 cajones. Tu camioneta está en el 1.");
@@ -180,6 +192,7 @@ function interact(x, y, o, k = tool, order) {
           notify("Agua de la fuente · Hidratación al 100%");
         } else notify("El agua fresca de la plaza");
         break;
+      case "townHall":
       case "house":
       case "exit":
         startSequence("iris");
@@ -389,7 +402,7 @@ let afterExit = false, tripTarget = null;
 function travel() {
   if (!started || sequence || mode) return;
   if (S.inside) {
-    afterExit = true;
+    afterExit = "truck";
     startSequence("iris");
   } else {
     const truck = parkedTruck();
@@ -407,7 +420,9 @@ function reset() {
   manualZoom = false;
   panX = panY = 0;
   if (S.city) {
-    zoom = innerHeight < 500 ? 0.88 : 0.94;
+    zoom = S.inside
+      ? (innerHeight > innerWidth * 1.26 ? 1.76 : 1.44)
+      : (innerHeight < 500 ? 0.88 : 0.94);
     return;
   }
   zoom = started
@@ -470,7 +485,8 @@ function advance(dt) {
   let at = (n) => last < n && elapsed >= n;
   if (sequence === "iris" && at(0.82)) {
     S.inside = !S.inside;
-    place(...(S.inside ? [8, 6] : [7, 4]));
+    if (S.city && !S.inside) crowdScene = null;
+    place(...(S.inside ? [8, 6] : S.city ? [7, 6] : [7, 4]));
     sound("close");
   }
   if (sequence === "sleep" && at(1.3)) {
@@ -528,8 +544,9 @@ function advance(dt) {
     tripTarget = null;
     sequence = "";
     if (afterExit) {
+      const target = streetMap().find(o => o.k === afterExit);
       afterExit = false;
-      travel();
+      if (target) walk(target.x,target.y,target);
     }
     $("hud").hidden = false;
     update();

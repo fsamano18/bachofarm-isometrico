@@ -85,7 +85,8 @@ function packBatch() {
   return true;
 }
 function tradeMill(kind, i, qty) {
-  if (!["sell", "goods", "buy"].includes(kind) || !S.market || !Number.isInteger(qty) || qty < 1) return false;
+  const municipal = kind === "goods" && S.city && S.inside;
+  if (!["sell", "goods", "buy"].includes(kind) || (!S.market && !municipal) || !Number.isInteger(qty) || qty < 1) return false;
   if (kind === "buy") {
     const item=(baking ? ingredients : supplies)[i];
     if (!item) return false;
