@@ -237,7 +237,7 @@ function render() {
     scenic();
     return;
   }
-  if (S.inside) sky();
+  if (S.inside && !S.city) sky();
   hits = [];
   cropHits.length = 0;
   let room = S.inside,
@@ -263,7 +263,8 @@ function render() {
     let [a, b] = iso(x, y);
     queue.push([x + y + bias, () => fn(a, b)]);
   }
-  if (room) oval(25, base + 102, 138, 24, "#31545c26");
+  if (room && S.city) drawOfficeWings(z);
+  else if (room) oval(25, base + 102, 138, 24, "#31545c26");
   else countryside(z);
   stamp(ground(room), 0, base);
   if (room) {

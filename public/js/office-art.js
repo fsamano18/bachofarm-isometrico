@@ -80,3 +80,101 @@ function officeFurniture(k) {
     } else municipalDesk(counters.indexOf(k));
   },112,112,56,84);
 }
+
+// Módulos decorativos de 180 × 140 con pasillos de 60 unidades entre salas.
+// Solo se dibujan en el fondo, sin añadir casillas al mapa ni zonas de toque.
+const wingWidth = 240, wingDepth = 200;
+function corridorFloor() {
+  return sprite("hall-tiles", () => {
+    plane(-31,-31,0,wingWidth+2,wingDepth+2,37);
+    for (let u=-30; u<210; u+=20) for (let v=-30; v<170; v+=20) {
+      plane(u,v,0,19,19,39);
+      plane(u,v,0,19,1,8);
+      plane(u,v,0,1,18,7);
+      plane(u+2,v+2,0,16,16,((u+v)/20)%2 ? 39 : 7);
+    }
+    for (const u of [-23,201]) plane(u,-30,0,2,200,25);
+    for (const v of [-23,161]) plane(-30,v,0,240,2,25);
+    for (const u of [-22,202]) for (const v of [-22,162]) {
+      plane(u-5,v-5,0,10,10,24);
+      plane(u-3,v-3,0,6,6,6);
+    }
+  },450,230,205,40);
+}
+
+function officeWing(style) {
+  return sprite("hall-wing-"+style, () => {
+    const trim = [24,45,29,17][style];
+    plane(0,0,0,180,140,2);
+    for (let v=1;v<140;v+=7) {
+      plane(1,v,0,178,6,v%3 ? 41 : 5);
+      for (let u=12+(v%5)*8;u<178;u+=46) plane(u,v,0,1,6,40);
+    }
+    plane(8,10,0,164,84,trim);
+    plane(10,12,0,160,80,7);
+    plane(12,14,0,156,76,[25,46,30,18][style]);
+    // Mamparas acristaladas con zócalo de madera.
+    for (const side of [1,-1]) {
+      g.save();
+      g.scale(side,1);
+      const length = side===1 ? 180 : 140;
+      block(0,0,0,length,4,39,6,trim,2);
+      for (let u=0;u<length;u+=20) {
+        frontPanel(u+1,4,2,18,10,40);
+        frontPanel(u+2,4,14,16,22,27);
+        frontPanel(u+2,4,14,16,8,26);
+        frontPanel(u+4,4,23,2,12,28);
+        frontPanel(u+9,4,14,1,22,24);
+      }
+      block(0,0,38,length,5,3,6,40,2);
+      g.restore();
+    }
+    const placeProp = (art,u,v,flip=false) => {
+      const [x,y] = project(u,v);
+      shadow(x+3,y+1,17,7);
+      stamp(art,x,y,flip);
+    };
+    placeProp(furniture("pot"),15,16);
+    placeProp(style%2 ? furniture("books") : officeFurniture("files"),90,14);
+    placeProp(furniture("pot"),165,17);
+    if (style===0 || style===2) {
+      placeProp(furniture("sofa"),18,61,true);
+      placeProp(officeFurniture("counter"+style),89,59);
+      placeProp(officeFurniture("forms"),148,66,true);
+      placeProp(furniture("seat"),66,82);
+    } else {
+      for (const u of [6,62,118]) {
+        block(u,26,0,3,58,22,7,trim,trim);
+        block(u,26,22,4,58,2,6,41,2);
+        placeProp(officeFurniture("counter"+((u-6)/56+style)%3),u+29,55);
+      }
+    }
+    // Corte bajo en las caras que miran al jugador, con puertas al pasillo.
+    for (const [u,w] of [[0,68],[109,71]]) block(u,136,0,w,4,10,6,40,2);
+    for (const [v,d] of [[0,92],[126,10]]) block(176,v,0,4,d,10,6,40,2);
+    placeProp(furniture("pot"),14,119);
+  },340,222,150,60);
+}
+
+function drawOfficeWings(z) {
+  const left = -cx/z, right = (W-cx)/z;
+  const top = 90-cy/z, bottom = 90+(H-cy)/z;
+  // Inversa de la proyección 2:1, con margen para las paredes y el mobiliario.
+  const wings = [];
+  for (let i=Math.floor((top+left/2)/wingWidth)-1; i<=Math.ceil((bottom+right/2)/wingWidth)+1; i++)
+    for (let j=Math.floor((top-right/2)/wingDepth)-1; j<=Math.ceil((bottom-left/2)/wingDepth)+1; j++) {
+      const [x,y] = project(i*wingWidth,j*wingDepth,-10);
+      if (x+245<left || x-205>right || y+190<top || y-60>bottom) continue;
+      stamp(corridorFloor(),x,y);
+      if (i || j) wings.push({x,y,id:Math.abs(13*i+5*j+3),style:(i+2*j)&3});
+    }
+  wings.sort((a,b)=>a.y-b.y);
+  for (const {x,y,id,style} of wings) {
+    stamp(officeWing(style),x,y);
+    const pose = pedestrianPose([2,5.5,7.5,5.5],id,t);
+    const [u,v] = project(20*pose.x,20*pose.y);
+    shadow(x+u,y+v,8,3);
+    stamp(walker(id%7,pose.back,pose.step),x+u,y+v,pose.flip);
+  }
+  rect(left-1,top-1,right-left+3,bottom-top+3,"#36264038");
+}

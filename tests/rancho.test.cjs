@@ -764,3 +764,16 @@ test("Cada escritorio liquida solo su producto municipal y solo ofrece insumos d
     assert.equal(run('officeTrade("buy")'),false);
   }
 });
+
+test("Los pasillos y oficinas vecinos quedan fuera de la sala jugable de 9 × 7", () => {
+  const {run} = citySimulation();
+  for (let i=0; i<4; i++) {
+    run(`ranching=${i===1}; milling=${i===2}; baking=${i===3}; S=newGame(${i});
+      S.city=S.inside=true; px=S.x=8; py=S.y=6`);
+    for (const [x,y] of [[0,4],[10,5],[4,0],[7,8],[-9,2],[14,3],[3,12],[5,-8]]) {
+      run(`walk(${x},${y})`);
+      assert.ok(run(`!free(${x},${y}) && !path.length && !pending`));
+    }
+    assert.ok(run("!can(9,6,10,6) && !can(8,7,8,8) && !can(4,1,4,0) && !can(1,4,0,4)"));
+  }
+});

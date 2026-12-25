@@ -206,8 +206,11 @@ function furniture(k) {
 function roomFloor(civic = false) {
   g.save();
   g.translate(0, -80);
-  block(0, 0, -15, 180, 140, 15, 40, 2, 1);
-  block(0, 0, -6, 180, 140, 5, 41, 40, 3);
+  if (civic) plane(0, 0, 0, 180, 140, 40);
+  else {
+    block(0, 0, -15, 180, 140, 15, 40, 2, 1);
+    block(0, 0, -6, 180, 140, 5, 41, 40, 3);
+  }
   for (let v = 0; v < 140; v += 7) {
     for (let u = -(v % 5) * 9; u < 180; u += 44) {
       let x = max(0, u),
