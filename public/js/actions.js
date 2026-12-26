@@ -431,7 +431,7 @@ function reset() {
         ? 0.98
         : 0.94
       : S.inside
-        ? 1.44
+        ? houseOverview().fit
         : innerHeight > innerWidth * 1.26
           ? (workshop() ? 1.14 : 1.52)
           : 1

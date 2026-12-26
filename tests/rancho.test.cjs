@@ -796,3 +796,17 @@ test("El Ayuntamiento solo dibuja la cuadrícula de nueve oficinas y cabe al ale
     })()`));
   }
 });
+
+test("El encuadre de la casa mantiene el piso y las paredes completos al alejar", () => {
+  const {run} = citySimulation();
+  run(readFileSync(join(__dirname, "../public/js/house.js"), "utf8"));
+  run("S.inside=true; S.city=false");
+  for (const [width,height] of [[360,740],[780,360],[970,720],[1920,1080]]) {
+    run(`scale=${width>height ? Math.min(width/720,height/488) : width/635};
+      W=Math.round(${width}/scale); H=Math.round(${height}/scale)`);
+    assert.ok(run(`(()=>{
+      const {fit,centerY}=roomOverview();
+      return fit>0 && 165*fit<W/2 && centerY-150*fit>=0 && centerY+84*fit<H;
+    })()`));
+  }
+});

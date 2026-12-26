@@ -203,14 +203,49 @@ function furniture(k) {
     84,
   );
 }
+// El piso mide 320 × 160 píxeles proyectados. El marco incluye también
+// las paredes de 66 píxeles, el zócalo y el espacio de los indicadores.
+function houseOverview() {
+  const top = (W < H || W * scale <= 540 ? 132 : 74) / scale;
+  const fit = Math.min((W-24)/330, (H-top-14)/234);
+  const centerY = Math.max(H/2 + 33*fit, top + 150*fit);
+  return {fit, centerY};
+}
+const roomOverview = () => S.city ? hallOverview() : houseOverview();
+
+// Mosaico continuo de madera. Comparte los ejes y la escala de las
+// casillas interiores, pero no añade superficies de interacción.
+function houseTiles(z) {
+  const tiles = sprite("house-tiles", () => {
+    rect(0,0,160,80,3);
+    for (let row=0;row<=8;row++) for (let col=0;col<=4;col++) {
+      const x=40*col + (row%2)*20, y=row*10;
+      const grain=(row%8*3+col%4*5)%7;
+      gem(x,y,20,10,40);
+      gem(x,y,18,9,grain < 3 ? "#b76c36" : "#b16834");
+      line(x-17,y,x,y-8,"#ce8247");
+      line(x,y+9,x+18,y,3);
+      for (let d=-1;d<=1;d++) {
+        const u=x-6+grain, v=y+d*3;
+        line(u,v,u+6,v+3,"#a45b2e");
+      }
+    }
+  },160,80,0,0);
+  g.save();
+  g.translate(0,10);
+  g.fillStyle = g.createPattern(tiles,"repeat");
+  g.fillRect(-cx/z-1,80-cy/z-1,W/z+2,H/z+2);
+  g.restore();
+}
+
 function roomFloor(civic = false) {
   g.save();
   g.translate(0, -80);
-  if (civic) plane(0, 0, 0, 180, 140, 40);
-  else {
-    block(0, 0, -15, 180, 140, 15, 40, 2, 1);
-    block(0, 0, -6, 180, 140, 5, 41, 40, 3);
+  if (!civic) {
+    plane(-3,-3,0,186,146,2);
+    plane(-2,-2,0,184,144,6);
   }
+  plane(0, 0, 0, 180, 140, 40);
   for (let v = 0; v < 140; v += 7) {
     for (let u = -(v % 5) * 9; u < 180; u += 44) {
       let x = max(0, u),

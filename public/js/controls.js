@@ -77,11 +77,11 @@ function click(x, y) {
 function bounds() {
   let w = (S.inside ? 175 : 340) * zoom,
     h = (S.inside ? 130 : 200) * zoom;
-  if (S.city && S.inside) {
-    const {fit} = hallOverview();
+  if (S.inside) {
+    const {fit} = roomOverview();
     zoom = max(zoom,fit);
-    w = (zoom-fit)*(hallWidth+hallDepth)/2;
-    h = (zoom-fit)*((hallWidth+hallDepth)/2+wallHeight)/2;
+    w = (zoom-fit)*(S.city ? (hallWidth+hallDepth)/2 : 165);
+    h = (zoom-fit)*(S.city ? ((hallWidth+hallDepth)/2+wallHeight)/2 : 117);
   }
   panX = limit(panX, -w, w);
   panY = limit(panY, -h, h);
@@ -90,7 +90,7 @@ function magnify(n, x = innerWidth / 2, y = innerHeight * 0.48) {
   if (!started || sequence || mode) return;
   manualZoom = true;
   let old = zoom;
-  zoom = limit(zoom * n, S.city && S.inside ? hallOverview().fit : 0.6, 4);
+  zoom = limit(zoom * n, S.inside ? roomOverview().fit : 0.6, 4);
   panX += ((x / innerWidth) * W - W / 2 - panX) * (1 - zoom / old);
   panY += ((y / innerHeight) * H - H * 0.48 - panY) * (1 - zoom / old);
   bounds();

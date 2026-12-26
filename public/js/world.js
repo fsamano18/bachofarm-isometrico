@@ -114,19 +114,19 @@ let W,
   hits = [],
   cropHits = [];
 function resize() {
-  const overview = started && S.city && S.inside && manualZoom && zoom <= hallOverview().fit;
+  const overview = started && S.inside && manualZoom && zoom <= roomOverview().fit;
   let portrait = innerHeight > innerWidth * 1.26;
   scale = started
     ? min(innerWidth / 720, innerHeight / 488)
     : min(innerWidth / 760, innerHeight / (innerHeight < 500 ? 694 : 622));
   if (portrait) scale = innerWidth / (started ? 635 : 745);
   if (!started) zoom = S.inside ? 1.45 : S.market ? 0.9 : 1;
-  else if (!sequence && !manualZoom) reset();
   C.width = W = R(innerWidth / scale);
   C.height = H = R(innerHeight / scale);
   g = ctx(C);
-  if (S.city && S.inside && manualZoom) {
-    if (overview) zoom = hallOverview().fit;
+  if (started && !sequence && !manualZoom) reset();
+  if (S.inside && manualZoom) {
+    if (overview) zoom = roomOverview().fit;
     bounds();
   }
 }

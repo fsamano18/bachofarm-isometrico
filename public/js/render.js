@@ -239,7 +239,6 @@ function render() {
   }
   const inHall = S.inside && S.city;
   if (inHall) g.clearRect(0,0,W,H);
-  else if (S.inside) sky();
   hits = [];
   cropHits.length = 0;
   let room = S.inside,
@@ -250,8 +249,8 @@ function render() {
   cx = R(W / 2 + panX - (room ? 20 * z : 0));
   cy = R(H * (started ? 0.48 : innerHeight < 500 ? 0.44 : 0.485) + panY + (room ? 20 * z : 0));
   if (S.city && !room) cy += R((innerHeight < 500 ? 81 : 47) * z);
-  if (S.city && room) {
-    const {fit,centerY} = hallOverview();
+  if (room) {
+    const {fit,centerY} = roomOverview();
     const blend = limit((z-fit)/0.45,0,1);
     const normal = H*0.48 + (innerHeight < 500 ? 44 : 20)*z;
     cy = R(panY + centerY + (normal-centerY)*blend);
@@ -271,7 +270,7 @@ function render() {
     queue.push([x + y + bias, () => fn(a, b)]);
   }
   if (room && S.city) drawOfficeWings();
-  else if (room) oval(25, base + 102, 138, 24, "#31545c26");
+  else if (room) houseTiles(z);
   else countryside(z);
   stamp(ground(room), 0, base);
   if (room) {
